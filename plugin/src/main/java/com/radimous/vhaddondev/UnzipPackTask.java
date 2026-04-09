@@ -1,0 +1,35 @@
+package com.radimous.vhaddondev;
+
+import org.gradle.api.DefaultTask;
+import org.gradle.api.tasks.TaskAction;
+
+
+public class UnzipPackTask extends DefaultTask {
+    public UnzipPackTask() {
+        this.setGroup("vh-addon-dev");
+        this.setDescription("Unzips the downloaded VH pack.");
+        this.dependsOn("downloadPackZip");
+    }
+
+    @TaskAction
+    public void perform() {
+        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("pack.zip");
+        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("pack");
+        try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(java.nio.file.Files.newInputStream(zipPath))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                java.nio.file.Path entryPath = outputDir.resolve(entry.getName());
+                if (entry.isDirectory()) {
+                    java.nio.file.Files.createDirectories(entryPath);
+                } else {
+                    java.nio.file.Files.createDirectories(entryPath.getParent());
+                    java.nio.file.Files.copy(zis, entryPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                zis.closeEntry();
+            }
+        } catch (Exception e) {
+            System.out.println("An error occurred while unzipping the pack: " + e.getMessage());
+        }
+    }
+
+}

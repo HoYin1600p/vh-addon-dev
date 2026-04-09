@@ -1,0 +1,38 @@
+package com.radimous.vhaddondev;
+
+import org.gradle.api.DefaultTask;
+import org.gradle.api.tasks.TaskAction;
+
+
+public class DeletePackFilesTask extends DefaultTask {
+    public DeletePackFilesTask() {
+        this.setGroup("vh-addon-dev");
+        this.setDescription("Deletes the zipped and unzipped pack files from the build directory.");
+//        this.dependsOn(DownloadPackZipTask.class);
+    }
+
+    @TaskAction
+    public void perform() {
+        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("pack.zip");
+        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("pack");
+        try {
+            if (java.nio.file.Files.exists(zipPath)) {
+                java.nio.file.Files.delete(zipPath);
+            }
+            if (java.nio.file.Files.exists(outputDir)) {
+                java.nio.file.Files.walk(outputDir)
+                        .sorted(java.util.Comparator.reverseOrder())
+                        .forEach(path -> {
+                            try {
+                                java.nio.file.Files.delete(path);
+                            } catch (Exception e) {
+                                System.out.println("An error occurred while deleting pack files: " + e.getMessage());
+                            }
+                        });
+            }
+        } catch (Exception e) {
+            System.out.println("An error occurred while deleting pack files: " + e.getMessage());
+        }
+    }
+
+}
