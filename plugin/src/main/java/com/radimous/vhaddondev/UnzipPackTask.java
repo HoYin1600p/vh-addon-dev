@@ -6,7 +6,6 @@ import org.gradle.api.tasks.TaskAction;
 
 public class UnzipPackTask extends DefaultTask {
     public UnzipPackTask() {
-        this.setGroup("vh-addon-dev");
         this.setDescription("Unzips the downloaded VH pack.");
         this.dependsOn("downloadPackZip");
     }

@@ -12,10 +12,9 @@ public class PrintAvailableVersionsTask extends DefaultTask {
 
     @TaskAction
     public void perform() {
-        // perform get request to https://api.vhaddon.dev/versions.json, parse the response as json and print the available versions to the console
-
         try {
-            java.net.URL url = new java.net.URL("https://radimous.github.io/vh-version-metadata/info.json");
+            String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
+            java.net.URL url = new java.net.URL(metadataProvider + "info.json");
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();

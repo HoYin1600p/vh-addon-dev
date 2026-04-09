@@ -5,6 +5,9 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.Project;
 import org.gradle.api.Plugin;
+import org.gradle.api.model.ObjectFactory;
+
+import java.util.List;
 
 /**
  * A simple 'hello world' plugin.
@@ -12,7 +15,10 @@ import org.gradle.api.Plugin;
 public class VhAddonDevPlugin implements Plugin<Project> {
     public void apply(Project project) {
         var extension = project.getExtensions().create("vhaddon", VhAddonDevExtension.class);
-        extension.getVhVersion().convention("3.21.4");
+        extension.getVhVersion().convention("latest");
+        extension.getVhJarVersionPropName().convention("vault_hunters_version");
+        extension.getConfigDestinations().convention(List.of("run"));
+        extension.getMetadataProvider().convention("https://radimous.github.io/vh-version-metadata/");
 
         project.getTasks().register("printAvailableVersions", PrintAvailableVersionsTask.class);
         project.getTasks().register("getVersionInfo", GetVersionInfoTask.class);
@@ -22,5 +28,6 @@ public class VhAddonDevPlugin implements Plugin<Project> {
         project.getTasks().register("removeModdedItems", RemoveModdedItemsTask.class);
         project.getTasks().register("deletePackFiles", DeletePackFilesTask.class);
         project.getTasks().register("updateVHJarVersion", UpdateVHJarVersionTask.class);
+        project.getTasks().register("updateVaultConfigs", UpdateVaultConfigsTask.class);
     }
 }

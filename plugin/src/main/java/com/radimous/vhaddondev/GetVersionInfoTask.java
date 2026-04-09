@@ -8,7 +8,7 @@ import org.json.JSONObject;
 public class GetVersionInfoTask extends DefaultTask {
     public GetVersionInfoTask() {
         this.setGroup("vh-addon-dev");
-        this.setDescription("Prints available versions of VH to the console.");
+        this.setDescription("Gets version info for the specified VH version and prints it to the console.");
     }
 
     @TaskAction
@@ -16,7 +16,8 @@ public class GetVersionInfoTask extends DefaultTask {
         // perform get request to https://api.vhaddon.dev/versions.json, parse the response as json and print the available versions to the console
 
         String vhVersion = getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get();
-        JSONObject versionInfo = getInfo(vhVersion);
+        String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
+        JSONObject versionInfo = getInfo(vhVersion, metadataProvider);
         if (versionInfo != null) {
             String zipUrl = versionInfo.getString("vault_pack_url");
             getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().set(zipUrl);
@@ -26,12 +27,13 @@ public class GetVersionInfoTask extends DefaultTask {
         }
     }
 
-    public static JSONObject getInfo(String vhVersion) {
+    public static JSONObject getInfo(String vhVersion, String metadataProvider) {
         try {
             if ("latest".equals(vhVersion)) {
-                vhVersion = getLatestVersion(vhVersion);
+                vhVersion = getLatestVersion(metadataProvider);
             }
-            java.net.URL url = new java.net.URL("https://radimous.github.io/vh-version-metadata/versions/" + vhVersion + ".json");
+
+            java.net.URL url = new java.net.URL(metadataProvider + "versions/" + vhVersion + ".json");
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();
@@ -55,9 +57,9 @@ public class GetVersionInfoTask extends DefaultTask {
         }
     }
 
-    public static String getLatestVersion(String vhVersion) {
+    public static String getLatestVersion(String metadataProvider) {
         try {
-            java.net.URL url = new java.net.URL("https://radimous.github.io/vh-version-metadata/info.json");
+            java.net.URL url = new java.net.URL(metadataProvider + "info.json");
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();

@@ -18,20 +18,22 @@ public class UpdateVHJarVersionTask extends DefaultTask {
             return;
         }
         String vhVersion = extension.getVhVersion().get();
-        String fileId = GetVersionInfoTask.getInfo(vhVersion).getString("vault_hunters_version");
+        String vhJarVersionPropName = extension.getVhJarVersionPropName().get();
+        String metadataProvider = extension.getMetadataProvider().get();
+        String fileId = GetVersionInfoTask.getInfo(vhVersion, metadataProvider).getString("vault_hunters_version");
         java.nio.file.Path gradlePropertiesPath = getProject().getProjectDir().toPath().resolve("gradle.properties");
         try {
             java.util.List<String> lines = java.nio.file.Files.readAllLines(gradlePropertiesPath);
             java.util.List<String> updatedLines = new java.util.ArrayList<>();
             for (String line : lines) {
-                if (line.startsWith("vault_hunters_version=")) {
-                    updatedLines.add("vault_hunters_version=" + fileId);
+                if (line.startsWith(vhJarVersionPropName + "=")) {
+                    updatedLines.add(vhJarVersionPropName + "=" + fileId);
                 } else {
                     updatedLines.add(line);
                 }
             }
             java.nio.file.Files.write(gradlePropertiesPath, updatedLines);
-            System.out.println("Updated vhJarVersion in gradle.properties to " + fileId);
+            System.out.println("Updated " + vhJarVersionPropName + " in gradle.properties to " + fileId);
         } catch (Exception e) {
             System.out.println("An error occurred while updating gradle.properties: " + e.getMessage());
         }

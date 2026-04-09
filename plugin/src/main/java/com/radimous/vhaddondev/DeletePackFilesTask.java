@@ -6,7 +6,6 @@ import org.gradle.api.tasks.TaskAction;
 
 public class DeletePackFilesTask extends DefaultTask {
     public DeletePackFilesTask() {
-        this.setGroup("vh-addon-dev");
         this.setDescription("Deletes the zipped and unzipped pack files from the build directory.");
 //        this.dependsOn(DownloadPackZipTask.class);
     }

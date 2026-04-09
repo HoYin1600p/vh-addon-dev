@@ -6,8 +6,7 @@ import org.gradle.api.tasks.TaskAction;
 
 public class DownloadPackZipTask extends DefaultTask {
     public DownloadPackZipTask() {
-        this.setGroup("vh-addon-dev");
-        this.setDescription("Prints available versions of VH to the console.");
+        this.setDescription("Downloads the VH pack zip file.");
     }
 
     @TaskAction
@@ -15,7 +14,8 @@ public class DownloadPackZipTask extends DefaultTask {
         String zipUrl = getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().getOrNull();
         if (zipUrl == null) {
             // get it from GetVersionInfoTask, which should have been run before this task
-            zipUrl = GetVersionInfoTask.getInfo(getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get()).getString("vault_pack_url");
+            String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
+            zipUrl = GetVersionInfoTask.getInfo(getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get(), metadataProvider).getString("vault_pack_url");
         }
         try {
             System.out.println("Pulling: " + zipUrl);

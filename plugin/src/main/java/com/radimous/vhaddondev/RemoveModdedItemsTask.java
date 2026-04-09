@@ -8,7 +8,6 @@ import java.util.Set;
 
 public class RemoveModdedItemsTask extends DefaultTask {
     public RemoveModdedItemsTask() {
-        this.setGroup("vh-addon-dev");
         this.setDescription("Removes modded items from configs");
         this.dependsOn("unzipPack");
     }
