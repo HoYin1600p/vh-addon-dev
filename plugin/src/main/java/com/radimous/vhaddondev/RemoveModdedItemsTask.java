@@ -80,12 +80,16 @@ public class RemoveModdedItemsTask extends DefaultTask {
                 org.json.JSONObject pulverizingMap = json.getJSONObject("PULVERIZING_MAP");
                 org.json.JSONObject filteredMap = new org.json.JSONObject();
                 for (String key : pulverizingMap.keySet()) {
-                    org.json.JSONObject value = pulverizingMap.getJSONObject(key);
-                    if (value.has("item") && value.getJSONObject("item").has("item")) {
-                        String outputItem = value.getJSONObject("item").getString("item");
-                        if (!isModdedItem(outputItem)) {
-                            filteredMap.put(key, value);
-                        }
+                    Object entry = pulverizingMap.get(key);
+                    if (!(entry instanceof org.json.JSONObject)) {
+                        filteredMap.put(key, entry);
+                        continue;
+                    }
+
+                    org.json.JSONObject value = (org.json.JSONObject) entry;
+                    String outputItem = extractPaxelOutputItemId(value.opt("item"));
+                    if (outputItem == null || !isModdedItem(outputItem)) {
+                        filteredMap.put(key, value);
                     }
                 }
                 json.put("PULVERIZING_MAP", filteredMap);
@@ -97,6 +101,21 @@ public class RemoveModdedItemsTask extends DefaultTask {
         } catch (Exception e) {
             System.out.println("An error occurred while removing modded items from " + configPath.getFileName() + ": " + e.getMessage());
         }
+    }
+
+    static String extractPaxelOutputItemId(Object itemNode) {
+        if (itemNode instanceof String) {
+            return (String) itemNode;
+        }
+
+        if (itemNode instanceof org.json.JSONObject) {
+            Object nestedItem = ((org.json.JSONObject) itemNode).opt("item");
+            if (nestedItem instanceof String) {
+                return (String) nestedItem;
+            }
+        }
+
+        return null;
     }
 
     private static void removeModdedItemsFromAltar(java.nio.file.Path configPath) {
