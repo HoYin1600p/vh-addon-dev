@@ -16,6 +16,8 @@ dependencies {
 group = 'com.radimous'
 version = '0.2.0'
 
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
 gradlePlugin {
     website = 'https://github.com/radimous/vh-addon-dev'
     vcsUrl = 'https://github.com/radimous/vh-addon-dev'
