@@ -2,8 +2,9 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
-
+@DisableCachingByDefault(because = "Gets versions from API")
 public class PrintAvailableVersionsTask extends DefaultTask {
     public PrintAvailableVersionsTask() {
         this.setGroup("vh-addon-dev");

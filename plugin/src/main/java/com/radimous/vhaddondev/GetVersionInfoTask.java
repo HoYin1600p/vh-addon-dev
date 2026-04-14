@@ -2,9 +2,11 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 import org.json.JSONObject;
 
 
+@DisableCachingByDefault(because = "Gets version info from the API, which can change at any time.")
 public class GetVersionInfoTask extends DefaultTask {
     public GetVersionInfoTask() {
         this.setGroup("vh-addon-dev");

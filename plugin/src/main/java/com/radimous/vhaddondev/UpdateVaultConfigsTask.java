@@ -2,8 +2,9 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
-
+@DisableCachingByDefault(because = "Updates files")
 public class UpdateVaultConfigsTask extends DefaultTask {
     public UpdateVaultConfigsTask() {
         this.setGroup("vh-addon-dev");

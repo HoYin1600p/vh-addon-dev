@@ -2,8 +2,9 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
-
+@DisableCachingByDefault(because = "Download task")
 public class DownloadPackZipTask extends DefaultTask {
     public DownloadPackZipTask() {
         this.setDescription("Downloads the VH pack zip file.");

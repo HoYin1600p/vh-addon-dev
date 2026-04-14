@@ -2,10 +2,11 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
 import java.util.List;
 
-
+@DisableCachingByDefault(because = "Moves files")
 public class MoveConfigsToDirTask extends DefaultTask {
     public MoveConfigsToDirTask() {
         this.setDescription("Moves configuration files to the appropriate directories.");
@@ -18,8 +19,9 @@ public class MoveConfigsToDirTask extends DefaultTask {
         List<String> copyToDirs = getProject().getExtensions().findByType(VhAddonDevExtension.class).getConfigDestinations().get();
 
         java.nio.file.Path packDir = getProject().getBuildDir().toPath().resolve("pack");
-        java.nio.file.Path overridesConfigDir = packDir.resolve("overrides/config");
-        java.nio.file.Path overridesDefaultConfigsDir = packDir.resolve("overrides/defaultconfigs");
+        String overridesDir = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
+        java.nio.file.Path overridesConfigDir = packDir.resolve(overridesDir).resolve("config");
+        java.nio.file.Path overridesDefaultConfigsDir = packDir.resolve(overridesDir).resolve("defaultconfigs");
 
         for (String copyToDir : copyToDirs) {
             java.nio.file.Path runConfigDir = getProject().getProjectDir().toPath().resolve(copyToDir).resolve("config");
@@ -59,6 +61,7 @@ public class MoveConfigsToDirTask extends DefaultTask {
                 System.out.println("An error occurred while moving config files: " + e.getMessage());
             }
         }
+        getProject().delete(packDir);
     }
 
 }

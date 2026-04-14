@@ -2,8 +2,9 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
-
+@DisableCachingByDefault(because = "Unzips files")
 public class UnzipPackTask extends DefaultTask {
     public UnzipPackTask() {
         this.setDescription("Unzips the downloaded VH pack.");
@@ -29,6 +30,7 @@ public class UnzipPackTask extends DefaultTask {
         } catch (Exception e) {
             System.out.println("An error occurred while unzipping the pack: " + e.getMessage());
         }
+        getProject().delete(zipPath);
     }
 
 }

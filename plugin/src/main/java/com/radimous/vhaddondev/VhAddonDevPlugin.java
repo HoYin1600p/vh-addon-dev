@@ -5,7 +5,6 @@ package com.radimous.vhaddondev;
 
 import org.gradle.api.Project;
 import org.gradle.api.Plugin;
-import org.gradle.api.model.ObjectFactory;
 
 import java.util.List;
 
@@ -18,7 +17,10 @@ public class VhAddonDevPlugin implements Plugin<Project> {
         extension.getVhVersion().convention("latest");
         extension.getVhJarVersionPropName().convention("vault_hunters_version");
         extension.getConfigDestinations().convention(List.of("run"));
+        extension.getModdedConfigDestinations().convention(List.of());
         extension.getMetadataProvider().convention("https://radimous.github.io/vh-version-metadata/");
+        extension.getOverridesDir().convention("overrides");
+        extension.getAllowedItemNamespaces().convention(List.of("minecraft", "the_vault"));
 
         project.getTasks().register("printAvailableVersions", PrintAvailableVersionsTask.class);
         project.getTasks().register("getVersionInfo", GetVersionInfoTask.class);
@@ -29,5 +31,6 @@ public class VhAddonDevPlugin implements Plugin<Project> {
         project.getTasks().register("deletePackFiles", DeletePackFilesTask.class);
         project.getTasks().register("updateVHJarVersion", UpdateVHJarVersionTask.class);
         project.getTasks().register("updateVaultConfigs", UpdateVaultConfigsTask.class);
+        project.getTasks().register("moveModdedConfigs", MoveModdedConfigsToDirTask.class);
     }
 }
