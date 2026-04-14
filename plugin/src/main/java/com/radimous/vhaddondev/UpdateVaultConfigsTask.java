@@ -9,7 +9,7 @@ public class UpdateVaultConfigsTask extends DefaultTask {
     public UpdateVaultConfigsTask() {
         this.setGroup("vh-addon-dev");
         this.setDescription("Updates vault configs in specified destination directories with the ones from the downloaded pack.");
-        this.dependsOn("moveConfigs");
+        this.dependsOn("deletePackFiles");
     }
 
     @TaskAction

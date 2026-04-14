@@ -8,13 +8,13 @@ import org.gradle.work.DisableCachingByDefault;
 public class DeletePackFilesTask extends DefaultTask {
     public DeletePackFilesTask() {
         this.setDescription("Deletes the zipped and unzipped pack files from the build directory.");
-//        this.dependsOn(DownloadPackZipTask.class);
+        this.dependsOn("moveConfigs");
     }
 
     @TaskAction
     public void perform() {
-        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("pack.zip");
-        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("pack");
+        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("vh-pack.zip");
+        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
         try {
             if (java.nio.file.Files.exists(zipPath)) {
                 java.nio.file.Files.delete(zipPath);

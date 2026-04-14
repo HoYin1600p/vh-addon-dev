@@ -25,9 +25,9 @@ public class DownloadPackZipTask extends DefaultTask {
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();
             if (responseCode == 200) {
-                // save the response to a file called pack.zip in the build directory
+                // save the response to a file called vh-pack.zip in the build directory
                 java.io.InputStream in = conn.getInputStream();
-                java.nio.file.Path outputPath = getProject().getBuildDir().toPath().resolve("pack.zip");
+                java.nio.file.Path outputPath = getProject().getBuildDir().toPath().resolve("vh-pack.zip");
                 java.nio.file.Files.copy(in, outputPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 in.close();
             } else {

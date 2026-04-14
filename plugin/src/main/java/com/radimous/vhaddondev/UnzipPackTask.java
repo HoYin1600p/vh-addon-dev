@@ -13,8 +13,8 @@ public class UnzipPackTask extends DefaultTask {
 
     @TaskAction
     public void perform() {
-        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("pack.zip");
-        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("pack");
+        java.nio.file.Path zipPath = getProject().getBuildDir().toPath().resolve("vh-pack.zip");
+        java.nio.file.Path outputDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
         try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(java.nio.file.Files.newInputStream(zipPath))) {
             java.util.zip.ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
