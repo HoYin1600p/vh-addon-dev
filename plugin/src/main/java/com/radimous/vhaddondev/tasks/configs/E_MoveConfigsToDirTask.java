@@ -22,46 +22,34 @@ public class E_MoveConfigsToDirTask extends DefaultTask {
         List<String> copyToDirs = getProject().getExtensions().findByType(VhAddonDevExtension.class).getConfigDestinations().get();
 
         Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
-        String overridesDir = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
-        Path overridesConfigDir = packDir.resolve(overridesDir).resolve("config");
-        Path overridesDefaultConfigsDir = packDir.resolve(overridesDir).resolve("defaultconfigs");
+        String overridesDirCfg = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
+        Path overridesDir = packDir.resolve(overridesDirCfg);
 
+        List<String> configDirs = List.of("config", "defaultconfigs");
         for (String copyToDir : copyToDirs) {
-            Path runConfigDir = getProject().getProjectDir().toPath().resolve(copyToDir).resolve("config");
-            Path runDefaultConfigsDir = getProject().getProjectDir().toPath().resolve(copyToDir).resolve("defaultconfigs");
-            try {
-                if (Files.exists(overridesConfigDir)) {
-                    Files.createDirectories(runConfigDir);
-                    Files.walk(overridesConfigDir).forEach(source -> {
-                        try {
-                            Path destination = runConfigDir.resolve(overridesConfigDir.relativize(source));
-                            if (Files.isDirectory(source)) {
-                                Files.createDirectories(destination);
-                            } else {
-                                Files.copy(source, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            for (String configDir : configDirs) {
+                Path overridesConfigDir = overridesDir.resolve(configDir);
+                Path runConfigDir = getProject().getProjectDir().toPath().resolve(copyToDir).resolve(configDir);
+                try {
+                    if (Files.exists(overridesConfigDir)) {
+                        Files.createDirectories(runConfigDir);
+                        Files.walk(overridesConfigDir).forEach(source -> {
+                            try {
+                                Path destination = runConfigDir.resolve(overridesConfigDir.relativize(source));
+                                if (Files.isDirectory(source)) {
+                                    Files.createDirectories(destination);
+                                } else {
+                                    Files.copy(source, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                }
+                            } catch (Exception e) {
+                                throw new RuntimeException("An error occurred while moving config files: ", e);
                             }
-                        } catch (Exception e) {
-                            throw new RuntimeException("An error occurred while moving config files: ", e);
-                        }
-                    });
+                        });
+                    }
+
+                } catch (Exception e) {
+                    throw new RuntimeException("An error occurred while moving config files: ", e);
                 }
-                if (Files.exists(overridesDefaultConfigsDir)) {
-                    Files.createDirectories(runDefaultConfigsDir);
-                    Files.walk(overridesDefaultConfigsDir).forEach(source -> {
-                        try {
-                            Path destination = runDefaultConfigsDir.resolve(overridesDefaultConfigsDir.relativize(source));
-                            if (Files.isDirectory(source)) {
-                                Files.createDirectories(destination);
-                            } else {
-                                Files.copy(source, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                            }
-                        } catch (Exception e) {
-                            throw new RuntimeException("An error occurred while moving default config files: ", e);
-                        }
-                    });
-                }
-            } catch (Exception e) {
-                throw new RuntimeException("An error occurred while moving config files: ", e);
             }
         }
         getProject().delete(packDir);

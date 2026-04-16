@@ -29,22 +29,26 @@ public class DeleteVaultConfigsTask extends DefaultTask {
         allDirs.addAll(moddedDirs);
         allDirs.addAll(copyToDirs);
 
+        var configDirs = List.of("config", "defaultconfigs");
+
         for (String moddedDir : allDirs) {
-            Path moddedConfigDir = getProject().getProjectDir().toPath().resolve(moddedDir).resolve("config");
-            try {
-                if (Files.exists(moddedConfigDir)) {
-                    Files.walk(moddedConfigDir)
-                        .sorted(Comparator.reverseOrder())
-                        .forEach(path -> {
-                            try {
-                                Files.delete(path);
-                            } catch (Exception e) {
-                                VhAddonDevPlugin.LOGGER.error("An error occurred while deleting modded config files: {}", e.getMessage());
-                            }
-                        });
+            for (String configDir : configDirs) {
+                Path runConfigDir = getProject().getProjectDir().toPath().resolve(moddedDir).resolve(configDir);
+                try {
+                    if (Files.exists(runConfigDir)) {
+                        Files.walk(runConfigDir)
+                            .sorted(Comparator.reverseOrder())
+                            .forEach(path -> {
+                                try {
+                                    Files.delete(path);
+                                } catch (Exception e) {
+                                    VhAddonDevPlugin.LOGGER.error("An error occurred while deleting modded config files: {}", e.getMessage());
+                                }
+                            });
+                    }
+                } catch (Exception e) {
+                    VhAddonDevPlugin.LOGGER.error("An error occurred while deleting modded config files: {}", e.getMessage());
                 }
-            } catch (Exception e) {
-                VhAddonDevPlugin.LOGGER.error("An error occurred while deleting modded config files: {}", e.getMessage());
             }
         }
     }
