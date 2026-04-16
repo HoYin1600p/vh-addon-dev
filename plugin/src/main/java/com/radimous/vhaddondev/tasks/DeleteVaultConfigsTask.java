@@ -15,6 +15,7 @@ import java.util.List;
 @DisableCachingByDefault(because = "Deletes files")
 public class DeleteVaultConfigsTask extends DefaultTask {
     public DeleteVaultConfigsTask() {
+        this.setGroup("vh-addon-dev");
         this.setDescription("Deletes existing vault config files from the specified destination directories.");
     }
 
