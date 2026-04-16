@@ -25,13 +25,15 @@ public class VhAddonDevPlugin implements Plugin<Project> {
 
         project.getTasks().register("printAvailableVersions", PrintAvailableVersionsTask.class);
         project.getTasks().register("getVersionInfo", GetVersionInfoTask.class);
+        project.getTasks().register("updateVHJarVersion", UpdateVHJarVersionTask.class);
+        project.getTasks().register("deleteVaultConfigs", DeleteVaultConfigsTask.class);
+
         project.getTasks().register("downloadPackZip", A_DownloadPackZipTask.class);
         project.getTasks().register("unzipPack", B_UnzipPackTask.class);
-        project.getTasks().register("moveConfigs", E_MoveConfigsToDirTask.class);
-        project.getTasks().register("removeModdedItems", D_RemoveModdedItemsTask.class);
-        project.getTasks().register("deletePackFiles", F_DeletePackFilesTask.class);
-        project.getTasks().register("updateVHJarVersion", UpdateVHJarVersionTask.class);
-        project.getTasks().register("updateVaultConfigs", G_UpdateVaultConfigsTask.class);
         project.getTasks().register("moveModdedConfigs", C_MoveModdedConfigsToDirTask.class);
+        project.getTasks().register("removeModdedItems", D_RemoveModdedItemsTask.class);
+        project.getTasks().register("moveConfigs", E_MoveConfigsToDirTask.class);
+        project.getTasks().register("deletePackFiles", F_DeletePackFilesTask.class);
+        project.getTasks().register("updateVaultConfigs", G_UpdateVaultConfigsTask.class);
     }
 }
