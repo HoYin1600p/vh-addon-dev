@@ -1,12 +1,12 @@
-package com.radimous.vhaddondev;
+package com.radimous.vhaddondev.tasks.configs;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "Deletes files")
-public class DeletePackFilesTask extends DefaultTask {
-    public DeletePackFilesTask() {
+public class F_DeletePackFilesTask extends DefaultTask {
+    public F_DeletePackFilesTask() {
         this.setDescription("Deletes the zipped and unzipped pack files from the build directory.");
         this.dependsOn("moveConfigs");
     }

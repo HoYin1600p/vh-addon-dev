@@ -1,12 +1,12 @@
-package com.radimous.vhaddondev;
+package com.radimous.vhaddondev.tasks.configs;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "Unzips files")
-public class UnzipPackTask extends DefaultTask {
-    public UnzipPackTask() {
+public class B_UnzipPackTask extends DefaultTask {
+    public B_UnzipPackTask() {
         this.setDescription("Unzips the downloaded VH pack.");
         this.dependsOn("downloadPackZip");
     }

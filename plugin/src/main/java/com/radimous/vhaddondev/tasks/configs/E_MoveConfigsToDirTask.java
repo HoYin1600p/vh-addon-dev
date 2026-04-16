@@ -1,5 +1,6 @@
-package com.radimous.vhaddondev;
+package com.radimous.vhaddondev.tasks.configs;
 
+import com.radimous.vhaddondev.VhAddonDevExtension;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
@@ -7,8 +8,8 @@ import org.gradle.work.DisableCachingByDefault;
 import java.util.List;
 
 @DisableCachingByDefault(because = "Moves files")
-public class MoveConfigsToDirTask extends DefaultTask {
-    public MoveConfigsToDirTask() {
+public class E_MoveConfigsToDirTask extends DefaultTask {
+    public E_MoveConfigsToDirTask() {
         this.setDescription("Moves configuration files to the appropriate directories.");
         this.dependsOn("removeModdedItems");
     }
@@ -18,7 +19,7 @@ public class MoveConfigsToDirTask extends DefaultTask {
 
         List<String> copyToDirs = getProject().getExtensions().findByType(VhAddonDevExtension.class).getConfigDestinations().get();
 
-        java.nio.file.Path packDir = getProject().getBuildDir().toPath().resolve("pack");
+        java.nio.file.Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
         String overridesDir = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
         java.nio.file.Path overridesConfigDir = packDir.resolve(overridesDir).resolve("config");
         java.nio.file.Path overridesDefaultConfigsDir = packDir.resolve(overridesDir).resolve("defaultconfigs");

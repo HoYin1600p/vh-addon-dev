@@ -3,6 +3,8 @@
  */
 package com.radimous.vhaddondev;
 
+import com.radimous.vhaddondev.tasks.*;
+import com.radimous.vhaddondev.tasks.configs.*;
 import org.gradle.api.Project;
 import org.gradle.api.Plugin;
 
@@ -24,13 +26,13 @@ public class VhAddonDevPlugin implements Plugin<Project> {
 
         project.getTasks().register("printAvailableVersions", PrintAvailableVersionsTask.class);
         project.getTasks().register("getVersionInfo", GetVersionInfoTask.class);
-        project.getTasks().register("downloadPackZip", DownloadPackZipTask.class);
-        project.getTasks().register("unzipPack", UnzipPackTask.class);
-        project.getTasks().register("moveConfigs", MoveConfigsToDirTask.class);
-        project.getTasks().register("removeModdedItems", RemoveModdedItemsTask.class);
-        project.getTasks().register("deletePackFiles", DeletePackFilesTask.class);
+        project.getTasks().register("downloadPackZip", A_DownloadPackZipTask.class);
+        project.getTasks().register("unzipPack", B_UnzipPackTask.class);
+        project.getTasks().register("moveConfigs", E_MoveConfigsToDirTask.class);
+        project.getTasks().register("removeModdedItems", D_RemoveModdedItemsTask.class);
+        project.getTasks().register("deletePackFiles", F_DeletePackFilesTask.class);
         project.getTasks().register("updateVHJarVersion", UpdateVHJarVersionTask.class);
-        project.getTasks().register("updateVaultConfigs", UpdateVaultConfigsTask.class);
-        project.getTasks().register("moveModdedConfigs", MoveModdedConfigsToDirTask.class);
+        project.getTasks().register("updateVaultConfigs", G_UpdateVaultConfigsTask.class);
+        project.getTasks().register("moveModdedConfigs", C_MoveModdedConfigsToDirTask.class);
     }
 }

@@ -1,5 +1,6 @@
-package com.radimous.vhaddondev;
+package com.radimous.vhaddondev.tasks;
 
+import com.radimous.vhaddondev.VhAddonDevExtension;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;

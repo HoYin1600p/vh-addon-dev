@@ -1,12 +1,12 @@
-package com.radimous.vhaddondev;
+package com.radimous.vhaddondev.tasks.configs;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "Updates files")
-public class UpdateVaultConfigsTask extends DefaultTask {
-    public UpdateVaultConfigsTask() {
+public class G_UpdateVaultConfigsTask extends DefaultTask {
+    public G_UpdateVaultConfigsTask() {
         this.setGroup("vh-addon-dev");
         this.setDescription("Updates vault configs in specified destination directories with the ones from the downloaded pack.");
         this.dependsOn("deletePackFiles");
