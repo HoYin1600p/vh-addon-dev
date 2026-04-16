@@ -1,5 +1,6 @@
 package com.radimous.vhaddondev.tasks.configs.removeitems;
 
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -47,13 +48,13 @@ public class Altar {
                 if (removedCount > 0) {
                     json.put("LEVELS", levels);
                     Files.writeString(altarConfigPath, json.toString(4));
-                    System.out.println("Removed " + removedCount + " modded items from " + altarConfigPath.getFileName());
+                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, altarConfigPath.getFileName());
                 }
             } else {
-                System.out.println("No 'LEVELS' object found or it's not a JSON object in " + altarConfigPath.getFileName());
+                VhAddonDevPlugin.LOGGER.error("No 'LEVELS' object found or it's not a JSON object in {}", altarConfigPath.getFileName());
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while removing modded items from " + altarConfigPath.getFileName() + ": " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", altarConfigPath.getFileName(), e.getMessage());
         }
     }
 }

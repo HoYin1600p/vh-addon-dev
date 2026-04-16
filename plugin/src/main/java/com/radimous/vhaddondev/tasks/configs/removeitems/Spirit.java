@@ -1,5 +1,6 @@
 package com.radimous.vhaddondev.tasks.configs.removeitems;
 
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -45,13 +46,13 @@ public class Spirit {
                 if (removedCount > 0) {
                     json.put("levelCosts", levelCosts);
                     Files.writeString(spiritConfigPath, json.toString(4));
-                    System.out.println("Removed " + removedCount + " modded items from " + spiritConfigPath.getFileName());
+                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, spiritConfigPath.getFileName());
                 }
             } else {
-                System.out.println("No 'levelCosts' array found or it's not a JSON array in " + spiritConfigPath.getFileName());
+                VhAddonDevPlugin.LOGGER.error("No 'levelCosts' array found or it's not a JSON array in {}", spiritConfigPath.getFileName());
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while removing modded items from " + spiritConfigPath.getFileName() + ": " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", spiritConfigPath.getFileName(), e.getMessage());
         }
     }
 }

@@ -1,9 +1,16 @@
 package com.radimous.vhaddondev.tasks;
 
 import com.radimous.vhaddondev.VhAddonDevExtension;
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 @DisableCachingByDefault(because = "Gets versions from API")
 public class PrintAvailableVersionsTask extends DefaultTask {
@@ -16,12 +23,12 @@ public class PrintAvailableVersionsTask extends DefaultTask {
     public void perform() {
         try {
             String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
-            java.net.URL url = new java.net.URL(metadataProvider + "info.json");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            URL url = new URL(metadataProvider + "info.json");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();
             if (responseCode == 200) {
-                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                BufferedReader in = new BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
                 String inputLine;
                 StringBuilder response = new StringBuilder();
                 while ((inputLine = in.readLine()) != null) {
@@ -29,18 +36,17 @@ public class PrintAvailableVersionsTask extends DefaultTask {
                 }
                 in.close();
                 // parse the response as json and print the available versions to the console
-                org.json.JSONObject jsonResponse = new org.json.JSONObject(response.toString());
-                org.json.JSONArray versions = jsonResponse.getJSONArray("versions");
-                System.out.println("Available VH versions:");
+                JSONObject jsonResponse = new JSONObject(response.toString());
+                JSONArray versions = jsonResponse.getJSONArray("versions");
+                VhAddonDevPlugin.LOGGER.lifecycle("Available VH versions:");
                 for (int i = 0; i < versions.length(); i++) {
-                    System.out.println("- " + versions.getString(i));
+                    VhAddonDevPlugin.LOGGER.lifecycle("- {}", versions.getString(i));
                 }
             } else {
-                System.out.println("Failed to get available versions. Response code: " + responseCode);
+                throw new RuntimeException("Failed to get available versions. Response code: " + responseCode);
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while getting available versions: " + e.getMessage());
+            throw new RuntimeException("An error occurred while getting available versions", e);
         }
     }
-
 }

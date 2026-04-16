@@ -1,11 +1,9 @@
 plugins {
-    // Apply the Java Gradle plugin development plugin to add support for developing Gradle plugins
     id 'java-gradle-plugin'
     id 'com.gradle.plugin-publish' version '2.1.1'
 }
 
 repositories {
-    // Use Maven Central for resolving dependencies.
     mavenCentral()
 }
 
@@ -14,7 +12,7 @@ dependencies {
 }
 
 group = 'com.radimous'
-version = '0.3.0'
+version = '0.3.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

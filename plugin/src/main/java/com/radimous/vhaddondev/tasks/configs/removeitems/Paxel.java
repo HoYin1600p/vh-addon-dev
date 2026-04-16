@@ -1,5 +1,6 @@
 package com.radimous.vhaddondev.tasks.configs.removeitems;
 
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONObject;
 
 import java.nio.file.Files;
@@ -19,12 +20,11 @@ public class Paxel {
                 JSONObject filteredMap = new JSONObject();
                 for (String key : pulverizingMap.keySet()) {
                     Object entry = pulverizingMap.get(key);
-                    if (!(entry instanceof JSONObject)) {
+                    if (!(entry instanceof JSONObject value)) {
                         filteredMap.put(key, entry);
                         continue;
                     }
 
-                    JSONObject value = (JSONObject) entry;
                     String outputItem = extractPaxelOutputItemId(value.opt("item"));
                     if (outputItem == null || !RemoveUtil.isModdedItem(outputItem, allowedNamespaces)) {
                         filteredMap.put(key, value);
@@ -35,13 +35,13 @@ public class Paxel {
                 if (removedCount > 0) {
                     json.put("PULVERIZING_MAP", filteredMap);
                     Files.writeString(paxelConfigPath, json.toString(4));
-                    System.out.println("Removed " + removedCount + " modded items from " + paxelConfigPath.getFileName());
+                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, paxelConfigPath.getFileName());
                 }
             } else {
-                System.out.println("No 'PULVERIZING_MAP' object found or it's not a JSON object in " + paxelConfigPath.getFileName());
+                VhAddonDevPlugin.LOGGER.error("No 'PULVERIZING_MAP' object found or it's not a JSON object in {}", paxelConfigPath.getFileName());
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while removing modded items from " + paxelConfigPath.getFileName() + ": " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", paxelConfigPath.getFileName(), e.getMessage());
         }
     }
 

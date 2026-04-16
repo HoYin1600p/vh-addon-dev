@@ -1,10 +1,14 @@
 package com.radimous.vhaddondev.tasks;
 
 import com.radimous.vhaddondev.VhAddonDevExtension;
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 import org.json.JSONObject;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 
 @DisableCachingByDefault(because = "Gets version info from the API, which can change at any time.")
@@ -21,13 +25,12 @@ public class GetVersionInfoTask extends DefaultTask {
         String vhVersion = getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get();
         String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
         JSONObject versionInfo = getInfo(vhVersion, metadataProvider);
-        if (versionInfo != null) {
-            String zipUrl = versionInfo.getString("vault_pack_url");
-            getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().set(zipUrl);
-            System.out.println("Version info for version " + vhVersion + ":");
-            System.out.println("Zip URL: " + zipUrl);
-            System.out.println("VH version: " + versionInfo.getString("vault_hunters_version"));
-        }
+        String zipUrl = versionInfo.getString("vault_pack_url");
+        getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().set(zipUrl);
+        VhAddonDevPlugin.LOGGER.lifecycle("Version info for version {}:", vhVersion);
+        VhAddonDevPlugin.LOGGER.lifecycle("Zip URL: {}", zipUrl);
+        VhAddonDevPlugin.LOGGER.lifecycle("VH version: {}", versionInfo.getString("vault_hunters_version"));
+
     }
 
     public static JSONObject getInfo(String vhVersion, String metadataProvider) {
@@ -36,8 +39,8 @@ public class GetVersionInfoTask extends DefaultTask {
                 vhVersion = getLatestVersion(metadataProvider);
             }
 
-            java.net.URL url = new java.net.URL(metadataProvider + "versions/" + vhVersion + ".json");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            URL url = new URL(metadataProvider + "versions/" + vhVersion + ".json");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();
             if (responseCode == 200) {
@@ -51,19 +54,17 @@ public class GetVersionInfoTask extends DefaultTask {
                 // parse the response as json and print the available versions to the console
                 return new org.json.JSONObject(response.toString());
             } else {
-                System.out.println("Failed to get version info for version " + vhVersion + ". Response code: " + responseCode);
-                return null;
+                throw new RuntimeException("Failed to get version info for version " + vhVersion + ". Response code: " + responseCode);
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while getting version info for version " + vhVersion + ": " + e.getMessage());
-            return null;
+            throw new RuntimeException("An error occurred while getting version info for version " + vhVersion, e);
         }
     }
 
     public static String getLatestVersion(String metadataProvider) {
         try {
-            java.net.URL url = new java.net.URL(metadataProvider + "info.json");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            URL url = new URL(metadataProvider + "info.json");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             int responseCode = conn.getResponseCode();
             if (responseCode == 200) {
@@ -78,12 +79,10 @@ public class GetVersionInfoTask extends DefaultTask {
                 JSONObject jsonResponse = new JSONObject(response.toString());
                 return jsonResponse.getString("latest");
             } else {
-                System.out.println("Failed to get latest version. Response code: " + responseCode);
-                return null;
+                throw new RuntimeException("Failed to get latest version. Response code: " + responseCode);
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while getting latest version: " + e.getMessage());
-            return null;
+            throw new RuntimeException("An error occurred while getting latest version: {}", e);
         }
     }
 

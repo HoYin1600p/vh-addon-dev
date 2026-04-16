@@ -1,11 +1,13 @@
 package com.radimous.vhaddondev.tasks.configs;
 
 import com.radimous.vhaddondev.VhAddonDevExtension;
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import com.radimous.vhaddondev.tasks.configs.removeitems.*;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
+import java.nio.file.Path;
 import java.util.Set;
 
 @DisableCachingByDefault(because = "Modifies config files, not worth caching")
@@ -18,11 +20,11 @@ public class D_RemoveModdedItemsTask extends DefaultTask {
     @TaskAction
     public void perform() {
 
-        java.nio.file.Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
+        Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
         String overridesDir = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
         Set<String> allowedNamespaces = Set.copyOf(getProject().getExtensions().findByType(VhAddonDevExtension.class).getAllowedItemNamespaces().get());
         try {
-            java.nio.file.Path configDir = packDir.resolve(overridesDir).resolve("config");
+            Path configDir = packDir.resolve(overridesDir).resolve("config");
 
             Altar.removeModded(configDir.resolve("the_vault/vault_altar/vault_altar_ingredients.json"), allowedNamespaces);
             Enchantments.removeModded(configDir.resolve("the_vault/gear_enchantment.json"), allowedNamespaces);
@@ -31,7 +33,7 @@ public class D_RemoveModdedItemsTask extends DefaultTask {
             ShopPedestal.removeModded(configDir.resolve("the_vault/spooky_shop_pedestal.json"), allowedNamespaces);
             Spirit.removeModded(configDir.resolve("the_vault/spirit.json"), allowedNamespaces);
         } catch (Exception e) {
-            System.out.println("An error occurred while processing config files: " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while processing config files: {}", e.getMessage(), e);
         }
     }
 }

@@ -1,9 +1,13 @@
 package com.radimous.vhaddondev.tasks;
 
 import com.radimous.vhaddondev.VhAddonDevExtension;
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
+
+import java.nio.file.Files;
+import java.util.List;
 
 @DisableCachingByDefault(because = "Updates files")
 public class UpdateVHJarVersionTask extends DefaultTask {
@@ -16,8 +20,7 @@ public class UpdateVHJarVersionTask extends DefaultTask {
     public void perform() {
         VhAddonDevExtension extension = getProject().getExtensions().findByType(VhAddonDevExtension.class);
         if (extension == null) {
-            System.out.println("Could not find VhAddonDevExtension. Make sure the plugin is applied correctly.");
-            return;
+            throw new RuntimeException("Could not find VhAddonDevExtension. Make sure the plugin is applied correctly.");
         }
         String vhVersion = extension.getVhVersion().get();
         String vhJarVersionPropName = extension.getVhJarVersionPropName().get();
@@ -26,8 +29,8 @@ public class UpdateVHJarVersionTask extends DefaultTask {
         java.nio.file.Path gradlePropertiesPath = getProject().getProjectDir().toPath().resolve("gradle.properties");
         try {
             boolean updated = false;
-            java.util.List<String> lines = java.nio.file.Files.readAllLines(gradlePropertiesPath);
-            java.util.List<String> updatedLines = new java.util.ArrayList<>();
+            List<String> lines = Files.readAllLines(gradlePropertiesPath);
+            List<String> updatedLines = new java.util.ArrayList<>();
             for (String line : lines) {
                 if (line.startsWith(vhJarVersionPropName + "=")) {
                     updatedLines.add(vhJarVersionPropName + "=" + fileId);
@@ -36,14 +39,14 @@ public class UpdateVHJarVersionTask extends DefaultTask {
                     updatedLines.add(line);
                 }
             }
-            java.nio.file.Files.write(gradlePropertiesPath, updatedLines);
+            Files.write(gradlePropertiesPath, updatedLines);
             if (updated) {
-                System.out.println("Updated " + vhJarVersionPropName + " in gradle.properties to " + fileId);
+                VhAddonDevPlugin.LOGGER.lifecycle("Updated {} in gradle.properties to {}", vhJarVersionPropName, fileId);
             } else {
-                System.out.println("Property " + vhJarVersionPropName + " not found in gradle.properties.");
+                throw new RuntimeException("Could not find property " + vhJarVersionPropName + " in gradle.properties");
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while updating gradle.properties: " + e.getMessage());
+            throw new RuntimeException("An error occurred while updating gradle.properties", e);
         }
     }
 

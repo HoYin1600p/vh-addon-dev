@@ -1,5 +1,6 @@
 package com.radimous.vhaddondev.tasks.configs.removeitems;
 
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONObject;
 
 import java.nio.file.Files;
@@ -27,13 +28,13 @@ public class Enchantments {
                 if (removedCount > 0) {
                     json.put("costs", filteredCosts);
                     Files.writeString(enchantmentsConfigPath, json.toString(4));
-                    System.out.println("Removed " + removedCount + " modded items from " + enchantmentsConfigPath.getFileName());
+                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, enchantmentsConfigPath.getFileName());
                 }
             } else {
-                System.out.println("No 'costs' object found or it's not a JSON object in " + enchantmentsConfigPath.getFileName());
+                VhAddonDevPlugin.LOGGER.error("No 'costs' object found or it's not a JSON object in {}", enchantmentsConfigPath.getFileName());
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while removing modded items from " + enchantmentsConfigPath.getFileName() + ": " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", enchantmentsConfigPath.getFileName(), e.getMessage());
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.radimous.vhaddondev.tasks.configs.removeitems;
 
+import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -43,13 +44,13 @@ public class ShopPedestal {
                 if (removedCount > 0) {
                     json.put("LEVELS", levels);
                     Files.writeString(shopPedestalConfigPath, json.toString(4));
-                    System.out.println("Removed " + removedCount + " modded items from " + shopPedestalConfigPath.getFileName());
+                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, shopPedestalConfigPath.getFileName());
                 }
             } else {
-                System.out.println("No 'costs' object found or it's not a JSON object in " + shopPedestalConfigPath.getFileName());
+                VhAddonDevPlugin.LOGGER.error("No 'LEVELS' array found or it's not a JSON array in {}", shopPedestalConfigPath.getFileName());
             }
         } catch (Exception e) {
-            System.out.println("An error occurred while removing modded items from " + shopPedestalConfigPath.getFileName() + ": " + e.getMessage());
+            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", shopPedestalConfigPath.getFileName(), e.getMessage());
         }
     }
 }
