@@ -7,6 +7,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
@@ -25,7 +26,9 @@ public class D_RemoveModdedItemsTask extends DefaultTask {
         Set<String> allowedNamespaces = Set.copyOf(getProject().getExtensions().findByType(VhAddonDevExtension.class).getAllowedItemNamespaces().get());
         try {
             Path configDir = packDir.resolve(overridesDir).resolve("config");
-
+            if (!Files.exists(configDir))  {
+                throw new IllegalStateException(overridesDir + " doesn't exist");
+            }
             Altar.removeModded(configDir.resolve("the_vault/vault_altar/vault_altar_ingredients.json"), allowedNamespaces);
             Enchantments.removeModded(configDir.resolve("the_vault/gear_enchantment.json"), allowedNamespaces);
             Paxel.removeModded(configDir.resolve("the_vault/paxel.json"), allowedNamespaces);

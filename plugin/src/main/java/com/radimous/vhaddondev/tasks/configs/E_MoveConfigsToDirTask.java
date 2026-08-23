@@ -24,6 +24,9 @@ public class E_MoveConfigsToDirTask extends DefaultTask {
         Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
         String overridesDirCfg = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
         Path overridesDir = packDir.resolve(overridesDirCfg);
+        if (!Files.exists(overridesDir))  {
+            throw new IllegalStateException(overridesDir + " doesn't exist");
+        }
 
         List<String> configDirs = List.of("config", "defaultconfigs");
         for (String copyToDir : copyToDirs) {
@@ -45,6 +48,8 @@ public class E_MoveConfigsToDirTask extends DefaultTask {
                                 throw new RuntimeException("An error occurred while moving config files: ", e);
                             }
                         });
+                    } else {
+                        throw new IllegalStateException(overridesConfigDir + " doesn't exist");
                     }
 
                 } catch (Exception e) {
