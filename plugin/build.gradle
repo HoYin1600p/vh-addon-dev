@@ -12,7 +12,7 @@ dependencies {
 }
 
 group = 'com.radimous'
-version = '0.3.7'
+version = '0.3.8'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

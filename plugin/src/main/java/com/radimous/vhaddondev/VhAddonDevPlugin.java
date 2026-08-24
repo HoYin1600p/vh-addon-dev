@@ -15,7 +15,7 @@ public class VhAddonDevPlugin implements Plugin<Project> {
     public static final Logger LOGGER = Logging.getLogger("VH-Addon-Dev");
     public void apply(Project project) {
         var extension = project.getExtensions().create("vhaddon", VhAddonDevExtension.class);
-        extension.getVhVersion().convention("latest");
+        extension.getVhVersion().convention("latest-remastered");
         extension.getVhJarVersionPropName().convention("vault_hunters_version");
         extension.getConfigDestinations().convention(List.of("run"));
         extension.getModdedConfigDestinations().convention(List.of());

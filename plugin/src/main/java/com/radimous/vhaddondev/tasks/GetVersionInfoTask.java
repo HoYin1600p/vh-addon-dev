@@ -35,8 +35,8 @@ public class GetVersionInfoTask extends DefaultTask {
 
     public static JSONObject getInfo(String vhVersion, String metadataProvider) {
         try {
-            if ("latest".equals(vhVersion)) {
-                vhVersion = getLatestVersion(metadataProvider);
+            if ("latest".equals(vhVersion) || "latest-remastered".equals(vhVersion) || "latest-regular".equals(vhVersion)) {
+                vhVersion = getSpecialVersion(metadataProvider, vhVersion);
             }
 
             URL url = new URL(metadataProvider + "versions/" + vhVersion + ".json");
@@ -61,7 +61,7 @@ public class GetVersionInfoTask extends DefaultTask {
         }
     }
 
-    public static String getLatestVersion(String metadataProvider) {
+    public static String getSpecialVersion(String metadataProvider, String versionType) {
         try {
             URL url = new URL(metadataProvider + "info.json");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -77,7 +77,7 @@ public class GetVersionInfoTask extends DefaultTask {
                 in.close();
                 // parse the response as json and print the available versions to the console
                 JSONObject jsonResponse = new JSONObject(response.toString());
-                return jsonResponse.getString("latest");
+                return jsonResponse.getString(versionType);
             } else {
                 throw new RuntimeException("Failed to get latest version. Response code: " + responseCode);
             }

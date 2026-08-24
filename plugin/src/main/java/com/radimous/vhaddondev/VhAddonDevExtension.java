@@ -6,14 +6,18 @@ import org.gradle.api.provider.Property;
 
 public abstract class VhAddonDevExtension {
     /**
-     * version of VH - "latest" or specific version like 3.21.4.1 - all versions can be fetched using the printAvailableVersions task<br>
-     * "latest" by default
+     * version of VH <br>
+     * accepts:<br>
+     * "latest-remastered" or "latest" - for the latest remastered vh version<br>
+     * "latest-regular" - for the latest non-remastered version<br>
+     *  specific version like 3.21.4.1 - all versions can be fetched using the printAvailableVersions task<br>
+     * "latest-remastered" by default<br>
      */
     public abstract Property<String> getVhVersion();
 
     /**
      * use custom zip url instead of using one based on the VH version<br>
-     * null by default, which means it will be fetched based on the VH version
+     * {@code null} by default, which means it will be fetched based on the VH version
      */
     public abstract Property<String> getZipUrl();
 

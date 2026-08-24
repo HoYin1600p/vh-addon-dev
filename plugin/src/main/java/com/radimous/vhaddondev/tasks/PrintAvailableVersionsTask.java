@@ -11,6 +11,8 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 @DisableCachingByDefault(because = "Gets versions from API")
 public class PrintAvailableVersionsTask extends DefaultTask {
@@ -37,10 +39,17 @@ public class PrintAvailableVersionsTask extends DefaultTask {
                 in.close();
                 // parse the response as json and print the available versions to the console
                 JSONObject jsonResponse = new JSONObject(response.toString());
+
+                String latest = jsonResponse.getString("latest");
+                String latestRemastered = jsonResponse.getString("latest-remastered");
+                String latestRegular = jsonResponse.getString("latest-regular");
+
                 JSONArray versions = jsonResponse.getJSONArray("versions");
                 VhAddonDevPlugin.LOGGER.lifecycle("Available VH versions:");
                 for (int i = 0; i < versions.length(); i++) {
-                    VhAddonDevPlugin.LOGGER.lifecycle("- {}", versions.getString(i));
+                    var version = versions.getString(i);
+                    var versionWithTags = version + versionTags(version, latest, latestRemastered, latestRegular);
+                    VhAddonDevPlugin.LOGGER.lifecycle("- {}", versionWithTags);
                 }
             } else {
                 throw new RuntimeException("Failed to get available versions. Response code: " + responseCode);
@@ -48,5 +57,18 @@ public class PrintAvailableVersionsTask extends DefaultTask {
         } catch (Exception e) {
             throw new RuntimeException("An error occurred while getting available versions", e);
         }
+    }
+    private static String versionTags(String version, String latest, String latestRemastered, String latestRegular) {
+        if (version == null) {
+            return "";
+        }
+        List<String> matchingTags = new ArrayList<>();
+        if (version.equals(latest)) matchingTags.add("latest");
+        if (version.equals(latestRemastered)) matchingTags.add("latest-remastered");
+        if (version.equals(latestRegular)) matchingTags.add("latest-regular");
+        if (matchingTags.isEmpty()){
+            return "";
+        }
+        return " (" + String.join(", ", matchingTags) + ")";
     }
 }
