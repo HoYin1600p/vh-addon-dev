@@ -67,29 +67,49 @@ public class Altar {
                     for (int i = 0; i < categoryList.length(); i++) {
                         JSONObject entry = categoryList.getJSONObject(i);
 
-                        if (entry.has("value")
-                                && entry.getJSONObject("value").has("items")
-                                && entry.getJSONObject("value").get("items") instanceof JSONArray items) {
+                        if (entry.has("value") && entry.get("value") instanceof JSONObject value) {
 
-                            JSONArray filteredItems = new JSONArray();
+                            // Filter explicit items
+                            if (value.has("items") && value.get("items") instanceof JSONArray items) {
+                                JSONArray filteredItems = new JSONArray();
 
-                            for (int j = 0; j < items.length(); j++) {
-                                JSONObject itemEntry = items.getJSONObject(j);
+                                for (int j = 0; j < items.length(); j++) {
+                                    JSONObject itemEntry = items.getJSONObject(j);
 
-                                if (itemEntry.has("item")
-                                        && itemEntry.get("item") instanceof String itemName) {
+                                    if (itemEntry.has("item")
+                                            && itemEntry.get("item") instanceof String itemName) {
+
+                                        if (!RemoveUtil.isModdedItem(itemName, allowedNamespaces)) {
+                                            filteredItems.put(itemEntry);
+                                        } else {
+                                            removedCount++;
+                                        }
+                                    }
+                                }
+
+                                value.put("items", filteredItems);
+                            }
+
+                            // Filter excluded items
+                            if (value.has("exclude") && value.get("exclude") instanceof JSONArray excludes) {
+                                JSONArray filteredExcludes = new JSONArray();
+
+                                for (int j = 0; j < excludes.length(); j++) {
+                                    String itemName = excludes.getString(j);
 
                                     if (!RemoveUtil.isModdedItem(itemName, allowedNamespaces)) {
-                                        filteredItems.put(itemEntry);
+                                        filteredExcludes.put(itemName);
                                     } else {
                                         removedCount++;
                                     }
                                 }
-                            }
 
-                            entry.getJSONObject("value").put("items", filteredItems);
-                            filteredList.put(entry);
+                                value.put("exclude", filteredExcludes);
+                            }
                         }
+
+                        // Always preserve the entry, including tag-only entries
+                        filteredList.put(entry);
                     }
 
                     level.put(categoryName, filteredList);
