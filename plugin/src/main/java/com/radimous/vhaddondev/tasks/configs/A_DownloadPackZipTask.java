@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.zip.ZipFile;
 
 /**
  * Resolves and downloads the Vault Hunters modpack zip (with optional persistent caching
@@ -78,6 +79,14 @@ public abstract class A_DownloadPackZipTask extends DefaultTask {
     public abstract Property<Boolean> getAllowInsecureHttp();
 
     /**
+     * Project root directory used to resolve relative {@link #getLocalConfigSource()} paths.
+     *
+     * @return project directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getProjectDirPath();
+
+    /**
      * Persistent cache directory under Gradle user home.
      *
      * @return cache directory property
@@ -106,6 +115,7 @@ public abstract class A_DownloadPackZipTask extends DefaultTask {
      */
     public A_DownloadPackZipTask() {
         this.setDescription("Downloads (or locates locally / in cache) the VH pack source.");
+        this.getOutputs().upToDateWhen(t -> false);
     }
 
     /**
@@ -122,7 +132,10 @@ public abstract class A_DownloadPackZipTask extends DefaultTask {
 
         String localSource = getLocalConfigSource().getOrNull();
         if (localSource != null && !localSource.isBlank()) {
-            Path localPath = Path.of(localSource).toAbsolutePath().normalize();
+            Path rawLocal = Path.of(localSource);
+            Path localPath = rawLocal.isAbsolute()
+                    ? rawLocal.normalize()
+                    : getProjectDirPath().get().getAsFile().toPath().resolve(rawLocal).normalize();
             if (!Files.exists(localPath)) {
                 throw new GradleException("Configured vhaddon.localConfigSource does not exist: " + localPath);
             }
@@ -153,9 +166,17 @@ public abstract class A_DownloadPackZipTask extends DefaultTask {
             String key = HttpUtil.sha256Hex(url);
             targetZip = getCacheDir().get().getAsFile().toPath().resolve("pack-" + key + ".zip");
             if (Files.isRegularFile(targetZip)) {
-                VhAddonDevPlugin.LOGGER.lifecycle("Using cached VH pack zip: {}", targetZip);
-                writeDescriptor(descriptorFile, targetZip);
-                return;
+                if (isValidZip(targetZip)) {
+                    VhAddonDevPlugin.LOGGER.lifecycle("Using cached VH pack zip: {}", targetZip);
+                    writeDescriptor(descriptorFile, targetZip);
+                    return;
+                }
+                VhAddonDevPlugin.LOGGER.warn("Cached VH pack zip was corrupt; evicting and re-downloading: {}", targetZip);
+                try {
+                    Files.deleteIfExists(targetZip);
+                } catch (IOException ignored) {
+                    // Will be overwritten atomically below
+                }
             }
         } else {
             targetZip = getWorkDir().get().getAsFile().toPath().resolve("vh-pack.zip");
@@ -164,9 +185,21 @@ public abstract class A_DownloadPackZipTask extends DefaultTask {
         try {
             VhAddonDevPlugin.LOGGER.lifecycle("Downloading {}", url);
             HttpUtil.downloadFile(url, targetZip, allowInsecureHttp);
+            if (!isValidZip(targetZip)) {
+                Files.deleteIfExists(targetZip);
+                throw new IOException("Downloaded file from " + url + " is not a valid zip archive");
+            }
             writeDescriptor(descriptorFile, targetZip);
         } catch (IOException e) {
             throw new GradleException("Failed downloading pack zip from " + url + ": " + e.getMessage(), e);
+        }
+    }
+
+    private static boolean isValidZip(Path zipPath) {
+        try (ZipFile zf = new ZipFile(zipPath.toFile())) {
+            return zf.size() > 0;
+        } catch (IOException e) {
+            return false;
         }
     }
 

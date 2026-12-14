@@ -53,6 +53,16 @@ class VhAddonDevPluginFunctionalTest {
 
         assertEquals(TaskOutcome.SUCCESS, result.task(":updateVaultConfigs").getOutcome());
 
+        // Second identical invocation must reuse the stored Gradle configuration cache
+        BuildResult secondRun = GradleRunner.create()
+                .withProjectDir(projectDir.toFile())
+                .withPluginClasspath()
+                .withArguments("updateVaultConfigs", "--configuration-cache")
+                .build();
+        assertEquals(TaskOutcome.SUCCESS, secondRun.task(":updateVaultConfigs").getOutcome());
+        assertTrue(secondRun.getOutput().contains("Reusing configuration cache"),
+                "Expected configuration cache reuse on second run:\n" + secondRun.getOutput());
+
         // Stale VH file cleaned, Forge config preserved
         assertFalse(Files.exists(runConfig.resolve("the_vault/stale_old_version.json")));
         assertTrue(Files.exists(runConfig.resolve("forge-client.toml")));
@@ -85,10 +95,11 @@ class VhAddonDevPluginFunctionalTest {
 
     @Test
     void localDirectorySourceReportAndMultiProfileVersionUpdate(@TempDir Path projectDir) throws Exception {
-        // Simulate local Prism .minecraft instance (Regular VH3 layout without EXOTIC_LEVELS or defaultconfigs)
-        Path prismDir = projectDir.resolve("fake-prism-mc");
-        Path vaultDir = prismDir.resolve("config/the_vault");
+        // Simulate local Prism instance root (auto-descends into .minecraft; Regular VH3 layout without EXOTIC_LEVELS or defaultconfigs)
+        Path prismInstanceRoot = projectDir.resolve("fake-prism-instance");
+        Path vaultDir = prismInstanceRoot.resolve(".minecraft/config/the_vault");
         Files.createDirectories(vaultDir.resolve("vault_altar"));
+        Files.writeString(prismInstanceRoot.resolve(".minecraft/config/personal_mod.toml"), "secret = 'do-not-copy'\n", StandardCharsets.UTF_8);
         Files.writeString(vaultDir.resolve("vault_altar/vault_altar_ingredients.json"), """
                 {"LEVELS":{"0":{"resource":[{"value":{"items":[{"item":"minecraft:stone"},{"item":"create:limestone"}]},"weight":1}]}}}
                 """, StandardCharsets.UTF_8);
@@ -129,9 +140,9 @@ class VhAddonDevPluginFunctionalTest {
                             vault_hunters_remastered_version: 'latest-remastered',
                             vault_hunters_regular_version: 'latest-regular'
                         ]
-                        localConfigSource = '%s'
+                        localConfigSource = 'fake-prism-instance'
                     }
-                    """.formatted(port, prismDir.toAbsolutePath().toString().replace("\\", "\\\\")), StandardCharsets.UTF_8);
+                    """.formatted(port), StandardCharsets.UTF_8);
 
             BuildResult res = GradleRunner.create()
                     .withProjectDir(projectDir.toFile())
@@ -142,6 +153,9 @@ class VhAddonDevPluginFunctionalTest {
             assertEquals(TaskOutcome.SUCCESS, res.task(":updateVaultConfigs").getOutcome());
             assertEquals(TaskOutcome.SUCCESS, res.task(":reportModdedConfigs").getOutcome());
             assertEquals(TaskOutcome.SUCCESS, res.task(":updateVHJarVersion").getOutcome());
+            // Local Prism source defaults onlyVaultConfigs=true so unrelated personal mod configs are not copied
+            assertFalse(Files.exists(projectDir.resolve("run/config/personal_mod.toml")));
+            assertTrue(Files.isRegularFile(projectDir.resolve("run/config/the_vault/shop_pedestal.json")));
 
             String updatedProps = Files.readString(projectDir.resolve("gradle.properties"), StandardCharsets.ISO_8859_1);
             assertEquals("vault_hunters_remastered_version=10202754\nvault_hunters_regular_version=10202757\n", updatedProps);

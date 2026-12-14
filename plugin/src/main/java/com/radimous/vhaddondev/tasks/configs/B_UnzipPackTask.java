@@ -69,6 +69,7 @@ public abstract class B_UnzipPackTask extends DefaultTask {
     public B_UnzipPackTask() {
         this.setDescription("Stages config files from the downloaded pack zip or local config source.");
         this.dependsOn("downloadPackZip");
+        this.getOutputs().upToDateWhen(t -> false);
     }
 
     /**
@@ -104,15 +105,25 @@ public abstract class B_UnzipPackTask extends DefaultTask {
     }
 
     private static void stageFromLocalDirectory(Path sourceDir, Path stagedDir, boolean copyDefaultConfigs) throws IOException {
-        Path sourceConfig = sourceDir.resolve("config");
+        Path effectiveRoot = sourceDir;
+        if (!Files.isDirectory(effectiveRoot.resolve("config"))) {
+            // Auto-descend into Prism instance roots (<instance>/.minecraft or <instance>/minecraft)
+            if (Files.isDirectory(effectiveRoot.resolve(".minecraft/config"))) {
+                effectiveRoot = effectiveRoot.resolve(".minecraft");
+            } else if (Files.isDirectory(effectiveRoot.resolve("minecraft/config"))) {
+                effectiveRoot = effectiveRoot.resolve("minecraft");
+            }
+        }
+
+        Path sourceConfig = effectiveRoot.resolve("config");
         if (!Files.isDirectory(sourceConfig)) {
             // Also allow pointing directly at a config/ or config/the_vault/ folder
-            if (Files.isDirectory(sourceDir.resolve("the_vault"))) {
-                sourceConfig = sourceDir;
-            } else if (Files.exists(sourceDir.resolve("shop_pedestal.json"))
-                    || Files.isDirectory(sourceDir.resolve("vault_altar"))) {
-                int count = PathSafety.copyDirectory(sourceDir, stagedDir.resolve("config/the_vault"));
-                VhAddonDevPlugin.LOGGER.lifecycle("Staged {} Vault config files from {}", count, sourceDir);
+            if (Files.isDirectory(effectiveRoot.resolve("the_vault"))) {
+                sourceConfig = effectiveRoot;
+            } else if (Files.exists(effectiveRoot.resolve("shop_pedestal.json"))
+                    || Files.isDirectory(effectiveRoot.resolve("vault_altar"))) {
+                int count = PathSafety.copyDirectory(effectiveRoot, stagedDir.resolve("config/the_vault"));
+                VhAddonDevPlugin.LOGGER.lifecycle("Staged {} Vault config files from {}", count, effectiveRoot);
                 return;
             } else {
                 throw new GradleException("Local config source does not contain config/ or the_vault/: " + sourceDir);
@@ -121,12 +132,12 @@ public abstract class B_UnzipPackTask extends DefaultTask {
 
         int copied = PathSafety.copyDirectory(sourceConfig, stagedDir.resolve("config"));
         if (copyDefaultConfigs) {
-            Path sourceDefault = sourceDir.resolve("defaultconfigs");
+            Path sourceDefault = effectiveRoot.resolve("defaultconfigs");
             if (Files.isDirectory(sourceDefault)) {
                 copied += PathSafety.copyDirectory(sourceDefault, stagedDir.resolve("defaultconfigs"));
             }
         }
-        VhAddonDevPlugin.LOGGER.lifecycle("Staged {} config files from local directory {}", copied, sourceDir);
+        VhAddonDevPlugin.LOGGER.lifecycle("Staged {} config files from local directory {}", copied, effectiveRoot);
     }
 
     /**

@@ -133,7 +133,14 @@ public abstract class ReportModdedConfigsTask extends DefaultTask {
         }
         String local = getLocalConfigSource().getOrNull();
         if (local != null && !local.isBlank()) {
-            Path p = Path.of(local);
+            Path raw = Path.of(local);
+            Path p = raw.isAbsolute() ? raw.normalize() : projectDir.resolve(raw).normalize();
+            if (Files.isDirectory(p.resolve(".minecraft/config/the_vault"))) {
+                return p.resolve(".minecraft/config/the_vault");
+            }
+            if (Files.isDirectory(p.resolve("minecraft/config/the_vault"))) {
+                return p.resolve("minecraft/config/the_vault");
+            }
             if (Files.isDirectory(p.resolve("config/the_vault"))) {
                 return p.resolve("config/the_vault");
             }

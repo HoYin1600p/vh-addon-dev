@@ -144,6 +144,26 @@ class SanitizersTest {
         assertEquals("forge:dyes", exoticRes.getJSONArray("tags").getString(1));
         assertEquals(1, exoticRes.getJSONArray("exclude").length());
         assertEquals("#minecraft:warped_stems", exoticRes.getJSONArray("exclude").getString(0));
+
+        // Tag-only entry whose tags are all modded (no items field) must be dropped
+        Path tagOnlyModded = dir.resolve("altar_tag_only_modded.json");
+        Files.writeString(tagOnlyModded, """
+                {
+                  "LEVELS": {
+                    "0": {
+                      "resource": [
+                        {"value": {"items": [{"item": "minecraft:stone"}]}, "weight": 1},
+                        {"value": {"tags": ["mekanism:ores"]}, "weight": 1}
+                      ]
+                    }
+                  }
+                }
+                """, StandardCharsets.UTF_8);
+        SanitizeResult tagOnlyRes = Altar.removeModded(tagOnlyModded, DEFAULT_ALLOWED);
+        assertEquals(2, tagOnlyRes.removedCount()); // 1 modded tag + 1 emptied tag-only entry dropped
+        JSONArray resArr = new JSONObject(Files.readString(tagOnlyModded, StandardCharsets.UTF_8))
+                .getJSONObject("LEVELS").getJSONObject("0").getJSONArray("resource");
+        assertEquals(1, resArr.length());
     }
 
     @Test

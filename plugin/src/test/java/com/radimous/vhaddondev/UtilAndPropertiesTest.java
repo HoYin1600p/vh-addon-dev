@@ -137,6 +137,25 @@ class UtilAndPropertiesTest {
             MetadataClient.VersionInfo reg = MetadataClient.fetchVersionInfo("latest-regular", baseNoSlash, false);
             assertEquals("3.22.3", reg.resolvedVersion());
             assertEquals("10202757", reg.vaultHuntersVersion());
+
+            // Redirect edge cases: missing Location, redirect loop, and non-loopback HTTP downgrade
+            server.createContext("/redir-no-loc", ex -> {
+                ex.sendResponseHeaders(302, -1);
+                ex.close();
+            });
+            server.createContext("/redir-loop", ex -> {
+                ex.getResponseHeaders().add("Location", "/redir-loop");
+                ex.sendResponseHeaders(302, -1);
+                ex.close();
+            });
+            server.createContext("/redir-insecure", ex -> {
+                ex.getResponseHeaders().add("Location", "http://example.com/secret.zip");
+                ex.sendResponseHeaders(302, -1);
+                ex.close();
+            });
+            assertThrows(IOException.class, () -> HttpUtil.getText("http://127.0.0.1:" + port + "/redir-no-loc", false));
+            assertThrows(IOException.class, () -> HttpUtil.getText("http://127.0.0.1:" + port + "/redir-loop", false));
+            assertThrows(IllegalArgumentException.class, () -> HttpUtil.getText("http://127.0.0.1:" + port + "/redir-insecure", false));
         } finally {
             server.stop(0);
         }

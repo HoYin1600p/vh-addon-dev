@@ -112,8 +112,9 @@ public final class HttpUtil {
      * @throws IOException on transport, status, or filesystem errors
      */
     public static void downloadFile(String url, Path destination, boolean allowInsecureHttp) throws IOException {
-        Files.createDirectories(destination.toAbsolutePath().getParent());
-        Path partFile = destination.resolveSibling(destination.getFileName().toString() + ".part");
+        Path parent = destination.toAbsolutePath().getParent();
+        Files.createDirectories(parent);
+        Path partFile = Files.createTempFile(parent, ".vh-pack-", ".part");
         HttpResponse<InputStream> response = sendWithRedirects(
                 URI.create(url),
                 allowInsecureHttp,
@@ -132,6 +133,8 @@ public final class HttpUtil {
             Files.move(partFile, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException atomicUnsupported) {
             Files.move(partFile, destination, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(partFile);
         }
     }
 

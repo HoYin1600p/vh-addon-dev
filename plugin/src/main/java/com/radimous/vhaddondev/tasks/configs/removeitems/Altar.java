@@ -89,6 +89,7 @@ public final class Altar {
                     }
 
                     boolean hasItemsField = false;
+                    boolean hasTagsField = false;
                     int keptItems = 0;
                     int keptTags = 0;
 
@@ -110,6 +111,7 @@ public final class Altar {
                         }
 
                         if (value.has("tags") && value.get("tags") instanceof JSONArray tags) {
+                            hasTagsField = true;
                             JSONArray filteredTags = new JSONArray();
                             for (int j = 0; j < tags.length(); j++) {
                                 Object rawTag = tags.get(j);
@@ -145,8 +147,11 @@ public final class Altar {
                         }
                     }
 
-                    // Keep entry if it has at least one remaining item or tag, or had no items list at all
-                    if (!hasItemsField || keptItems > 0 || keptTags > 0) {
+                    // Keep entry only if it still has items or tags (or declared neither field)
+                    boolean keep = (hasItemsField && keptItems > 0)
+                            || (hasTagsField && keptTags > 0)
+                            || (!hasItemsField && !hasTagsField);
+                    if (keep) {
                         filteredList.put(entry);
                     } else {
                         removedCount++;

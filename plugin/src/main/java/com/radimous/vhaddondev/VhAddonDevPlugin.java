@@ -56,10 +56,11 @@ public class VhAddonDevPlugin implements Plugin<Project> {
         extension.getLenientSanitize().convention(false);
         extension.getCleanDestinationVaultConfigs().convention(true);
         extension.getCopyDefaultConfigs().convention(true);
-        extension.getOnlyVaultConfigs().convention(false);
         extension.getDeleteAllConfigs().convention(false);
         extension.getLocalConfigSource().convention(
                 project.getProviders().gradleProperty("vhaddon.localConfigSource"));
+        extension.getOnlyVaultConfigs().convention(
+                extension.getLocalConfigSource().map(s -> !s.isBlank()).orElse(false));
 
         Provider<Directory> workDir = project.getLayout().getBuildDirectory().dir("vh-addon-dev");
         Provider<Directory> stagedDir = workDir.map(d -> d.dir("staged"));
@@ -101,6 +102,7 @@ public class VhAddonDevPlugin implements Plugin<Project> {
         });
 
         var downloadTask = project.getTasks().register("downloadPackZip", A_DownloadPackZipTask.class, task -> {
+            task.getProjectDirPath().set(projectDir);
             task.getVhVersion().set(extension.getVhVersion());
             task.getZipUrl().set(extension.getZipUrl());
             task.getLocalConfigSource().set(extension.getLocalConfigSource());
