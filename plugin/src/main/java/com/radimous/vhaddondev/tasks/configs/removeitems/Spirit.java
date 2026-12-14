@@ -4,90 +4,84 @@ import com.radimous.vhaddondev.VhAddonDevPlugin;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
-public class Spirit {
-    public static void removeModded(Path spiritConfigPath, Set<String> allowedNamespaces) {
-        if (!Files.exists(spiritConfigPath)) {
-            return;
-        }
-        try {
-            int removedCount = 0;
-            String content = Files.readString(spiritConfigPath);
-            JSONObject json = new JSONObject(content);
-            if (json.has("levelCosts") && json.get("levelCosts") instanceof JSONArray levelCosts) {
-                for (int i = 0; i < levelCosts.length(); i++) {
-                    JSONObject level = levelCosts.getJSONObject(i);
+/**
+ * Sanitizes {@code spirit.json} by removing modded items from {@code levelCosts[].itemCost}
+ * and guarding {@code levelCosts[].item} against unregistered modded currency items.
+ */
+public final class Spirit {
+    private static final String FALLBACK_CURRENCY = "the_vault:vault_gold";
 
-                    if (level.has("itemCost") && level.get("itemCost") instanceof JSONArray itemCost) {
-                        JSONArray filteredItemCost = new JSONArray();
-                        for (int j = 0; j < itemCost.length(); j++) {
-                            Object pairObj = itemCost.get(j);
-                            if (pairObj instanceof JSONArray pair && !pair.isEmpty()) {
-                                Object itemEntryObj = pair.get(0);
-                                if (itemEntryObj instanceof JSONObject itemEntry && itemEntry.has("item") && itemEntry.get("item") instanceof String costItemName) {
-                                    if (!RemoveUtil.isModdedItem(costItemName, allowedNamespaces)) {
-                                        filteredItemCost.put(pair);
-                                    } else {
-                                        removedCount++;
-                                    }
-                                } else {
-                                    filteredItemCost.put(pair); // If there's no item or it's not a string, keep the entry just in case
-                                }
-                            } else {
-                                filteredItemCost.put(pairObj); // If it's not an array or doesn't have at least one element, keep it just in case
-                            }
+    private Spirit() {
+    }
+
+    /**
+     * Removes modded item costs and replaces modded currency items in {@code spirit.json}.
+     *
+     * @param spiritConfigPath path to {@code spirit.json}
+     * @param allowedNamespaces namespaces to retain
+     * @return sanitization outcome
+     * @throws IOException on read/write failure
+     */
+    public static SanitizeResult removeModded(Path spiritConfigPath, Set<String> allowedNamespaces) throws IOException {
+        String displayName = spiritConfigPath.getFileName().toString();
+        if (!Files.exists(spiritConfigPath)) {
+            return SanitizeResult.missing(displayName);
+        }
+
+        String content = Files.readString(spiritConfigPath, StandardCharsets.UTF_8);
+        JSONObject json = new JSONObject(content);
+        if (!json.has("levelCosts") || !(json.get("levelCosts") instanceof JSONArray levelCosts)) {
+            throw new IllegalStateException("No 'levelCosts' JSON array found in " + displayName);
+        }
+
+        int removedCount = 0;
+        List<String> warnings = new ArrayList<>();
+
+        for (int i = 0; i < levelCosts.length(); i++) {
+            if (!(levelCosts.get(i) instanceof JSONObject level)) {
+                continue;
+            }
+
+            if (level.opt("item") instanceof String currencyItem
+                    && RemoveUtil.isModdedItem(currencyItem, allowedNamespaces)) {
+                level.put("item", FALLBACK_CURRENCY);
+                removedCount++;
+                warnings.add("Replaced modded currency '" + currencyItem + "' in " + displayName
+                        + " levelCosts[" + i + "] with " + FALLBACK_CURRENCY);
+            }
+
+            if (level.has("itemCost") && level.get("itemCost") instanceof JSONArray itemCost) {
+                JSONArray filteredItemCost = new JSONArray();
+                for (int j = 0; j < itemCost.length(); j++) {
+                    Object pairObj = itemCost.get(j);
+                    if (pairObj instanceof JSONArray pair && !pair.isEmpty()) {
+                        String costItemName = RemoveUtil.extractItemId(pair.get(0));
+                        if (costItemName != null && RemoveUtil.isModdedItem(costItemName, allowedNamespaces)) {
+                            removedCount++;
+                        } else {
+                            filteredItemCost.put(pair);
                         }
-                        level.put("itemCost", filteredItemCost);
+                    } else {
+                        filteredItemCost.put(pairObj);
                     }
                 }
-                if (removedCount > 0) {
-                    json.put("levelCosts", levelCosts);
-                    Files.writeString(spiritConfigPath, json.toString(4));
-                    VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded items from {}", removedCount, spiritConfigPath.getFileName());
-                }
-            } else {
-                VhAddonDevPlugin.LOGGER.error("No 'levelCosts' array found or it's not a JSON array in {}", spiritConfigPath.getFileName());
+                level.put("itemCost", filteredItemCost);
             }
-        } catch (Exception e) {
-            VhAddonDevPlugin.LOGGER.error("An error occurred while removing modded items from {}: {}", spiritConfigPath.getFileName(), e.getMessage());
         }
+
+        if (removedCount > 0) {
+            json.put("levelCosts", levelCosts);
+            Files.writeString(spiritConfigPath, json.toString(4), StandardCharsets.UTF_8);
+            VhAddonDevPlugin.LOGGER.lifecycle("Removed {} modded entries from {}", removedCount, displayName);
+        }
+        return new SanitizeResult(displayName, true, removedCount, List.copyOf(warnings));
     }
 }
-
-/*
-*  def inputFile = file("${outputDir}/Wolds-Vaults-master/config/the_vault/spirit.json")
-        def json = new JsonSlurper().parseText(inputFile.text)
-
-
-        if (json.levelCosts instanceof List) {
-            json.levelCosts.each { level ->
-                if (level.item instanceof String && !allowedNamespaces.any { ns -> level.item.startsWith(ns) }) {
-                    level.item = null
-                }
-
-                if (level.itemCost instanceof List) {
-                    level.itemCost = level.itemCost.collect { pair ->
-                        if (pair instanceof List && pair.size() >= 1) {
-                            def itemEntry = pair[0]
-                            if (itemEntry?.item instanceof String) {
-                                allowedNamespaces.any { ns -> itemEntry.item.startsWith(ns) } ? pair : null
-                            } else {
-                                pair
-                            }
-                        } else {
-                            pair
-                        }
-                    }.findAll { it != null }
-                }
-            }
-        } else {
-            println "levelCosts array not found or malformed"
-        }
-*
-*
-*
-*
-* */

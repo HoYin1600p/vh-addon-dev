@@ -9,12 +9,19 @@ repositories {
 
 dependencies {
     implementation 'org.json:json:20251224'
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 group = 'com.radimous'
-version = '0.3.10'
+version = '0.4.0'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+}
 
 gradlePlugin {
     website = 'https://github.com/radimous/vh-addon-dev'

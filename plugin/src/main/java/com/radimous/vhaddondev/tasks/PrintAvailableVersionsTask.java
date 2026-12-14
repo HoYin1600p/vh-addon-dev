@@ -1,72 +1,82 @@
 package com.radimous.vhaddondev.tasks;
 
-import com.radimous.vhaddondev.VhAddonDevExtension;
 import com.radimous.vhaddondev.VhAddonDevPlugin;
+import com.radimous.vhaddondev.util.MetadataClient;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-@DisableCachingByDefault(because = "Gets versions from API")
-public class PrintAvailableVersionsTask extends DefaultTask {
+/**
+ * Fetches and prints all available Vault Hunters versions (both regular VH3 and Remastered)
+ * from the configured metadata provider.
+ */
+@DisableCachingByDefault(because = "Gets versions from remote metadata API")
+public abstract class PrintAvailableVersionsTask extends DefaultTask {
+    /**
+     * Metadata provider base URL.
+     *
+     * @return metadata provider URL property
+     */
+    @Input
+    public abstract Property<String> getMetadataProvider();
+
+    /**
+     * Whether plain HTTP URLs are permitted.
+     *
+     * @return allow insecure HTTP property
+     */
+    @Input
+    public abstract Property<Boolean> getAllowInsecureHttp();
+
+    /**
+     * Creates the task in the {@code vh-addon-dev} task group.
+     */
     public PrintAvailableVersionsTask() {
         this.setGroup("vh-addon-dev");
-        this.setDescription("Prints available versions of VH to the console.");
+        this.setDescription("Prints available VH versions (remastered and regular) to the console.");
     }
 
+    /**
+     * Fetches {@code info.json} and prints all available versions with alias tags.
+     */
     @TaskAction
     public void perform() {
+        String metadataProvider = getMetadataProvider().get();
+        boolean allowInsecureHttp = getAllowInsecureHttp().get();
         try {
-            String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
-            URL url = new URL(metadataProvider + "info.json");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                BufferedReader in = new BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                String inputLine;
-                StringBuilder response = new StringBuilder();
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-                in.close();
-                // parse the response as json and print the available versions to the console
-                JSONObject jsonResponse = new JSONObject(response.toString());
-
-                String latest = jsonResponse.getString("latest");
-                String latestRemastered = jsonResponse.getString("latest-remastered");
-                String latestRegular = jsonResponse.getString("latest-regular");
-
-                JSONArray versions = jsonResponse.getJSONArray("versions");
-                VhAddonDevPlugin.LOGGER.lifecycle("Available VH versions:");
-                for (int i = 0; i < versions.length(); i++) {
-                    var version = versions.getString(i);
-                    var versionWithTags = version + versionTags(version, latest, latestRemastered, latestRegular);
-                    VhAddonDevPlugin.LOGGER.lifecycle("- {}", versionWithTags);
-                }
-            } else {
-                throw new RuntimeException("Failed to get available versions. Response code: " + responseCode);
+            MetadataClient.MetadataInfo info = MetadataClient.fetchMetadataInfo(metadataProvider, allowInsecureHttp);
+            VhAddonDevPlugin.LOGGER.lifecycle("Available VH versions:");
+            for (String version : info.versions()) {
+                String tagged = version + versionTags(version, info.latest(), info.latestRemastered(), info.latestRegular());
+                VhAddonDevPlugin.LOGGER.lifecycle("- {}", tagged);
             }
-        } catch (Exception e) {
-            throw new RuntimeException("An error occurred while getting available versions", e);
+        } catch (IOException e) {
+            throw new GradleException("Failed to fetch available versions from " + metadataProvider + ": " + e.getMessage(), e);
         }
     }
-    private static String versionTags(String version, String latest, String latestRemastered, String latestRegular) {
+
+    static String versionTags(String version, String latest, String latestRemastered, String latestRegular) {
         if (version == null) {
             return "";
         }
         List<String> matchingTags = new ArrayList<>();
-        if (version.equals(latest)) matchingTags.add("latest");
-        if (version.equals(latestRemastered)) matchingTags.add("latest-remastered");
-        if (version.equals(latestRegular)) matchingTags.add("latest-regular");
-        if (matchingTags.isEmpty()){
+        if (version.equals(latest)) {
+            matchingTags.add("latest");
+        }
+        if (version.equals(latestRemastered)) {
+            matchingTags.add("latest-remastered");
+        }
+        if (version.equals(latestRegular)) {
+            matchingTags.add("latest-regular");
+        }
+        if (matchingTags.isEmpty()) {
             return "";
         }
         return " (" + String.join(", ", matchingTags) + ")";

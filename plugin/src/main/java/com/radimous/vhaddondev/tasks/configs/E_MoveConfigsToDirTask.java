@@ -1,63 +1,88 @@
 package com.radimous.vhaddondev.tasks.configs;
 
-import com.radimous.vhaddondev.VhAddonDevExtension;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
+/**
+ * Copies sanitized staged Vault configs to {@code vhaddon.configDestinations},
+ * cleanly replacing {@code config/the_vault} so stale files from older VH versions do not linger.
+ */
+@DisableCachingByDefault(because = "Copies sanitized config files")
+public abstract class E_MoveConfigsToDirTask extends DefaultTask {
+    /**
+     * Project root directory boundary for resolving destinations.
+     *
+     * @return project directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getProjectDirPath();
 
-@DisableCachingByDefault(because = "Moves files")
-public class E_MoveConfigsToDirTask extends DefaultTask {
+    /**
+     * Staged config directory sanitized by {@code removeModdedItems}.
+     *
+     * @return staging directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getStagedDir();
+
+    /**
+     * Sanitized destination directories.
+     *
+     * @return config destinations list property
+     */
+    @Input
+    public abstract ListProperty<String> getConfigDestinations();
+
+    /**
+     * Whether {@code <dest>/config/the_vault} is replaced cleanly before copying.
+     *
+     * @return clean destination Vault configs property
+     */
+    @Input
+    public abstract Property<Boolean> getCleanDestinationVaultConfigs();
+
+    /**
+     * Whether {@code defaultconfigs} are copied when present.
+     *
+     * @return copy defaultconfigs flag property
+     */
+    @Input
+    public abstract Property<Boolean> getCopyDefaultConfigs();
+
+    /**
+     * Whether only {@code config/the_vault} is copied.
+     *
+     * @return only Vault configs flag property
+     */
+    @Input
+    public abstract Property<Boolean> getOnlyVaultConfigs();
+
+    /**
+     * Creates the task and wires its dependency on {@code removeModdedItems}.
+     */
     public E_MoveConfigsToDirTask() {
-        this.setDescription("Moves configuration files to the appropriate directories.");
+        this.setDescription("Copies sanitized configuration files to configured destination directories.");
         this.dependsOn("removeModdedItems");
     }
 
+    /**
+     * Copies sanitized staged configs to all configured {@code configDestinations}.
+     */
     @TaskAction
     public void perform() {
-
-        List<String> copyToDirs = getProject().getExtensions().findByType(VhAddonDevExtension.class).getConfigDestinations().get();
-
-        Path packDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
-        String overridesDirCfg = getProject().getExtensions().findByType(VhAddonDevExtension.class).getOverridesDir().get();
-        Path overridesDir = packDir.resolve(overridesDirCfg);
-        if (!Files.exists(overridesDir))  {
-            throw new IllegalStateException(overridesDir + " doesn't exist");
-        }
-
-        List<String> configDirs = List.of("config", "defaultconfigs");
-        for (String copyToDir : copyToDirs) {
-            for (String configDir : configDirs) {
-                Path overridesConfigDir = overridesDir.resolve(configDir);
-                Path runConfigDir = getProject().getProjectDir().toPath().resolve(copyToDir).resolve(configDir);
-                try {
-                    if (Files.exists(overridesConfigDir)) {
-                        Files.createDirectories(runConfigDir);
-                        Files.walk(overridesConfigDir).forEach(source -> {
-                            try {
-                                Path destination = runConfigDir.resolve(overridesConfigDir.relativize(source));
-                                if (Files.isDirectory(source)) {
-                                    Files.createDirectories(destination);
-                                } else {
-                                    Files.copy(source, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                                }
-                            } catch (Exception e) {
-                                throw new RuntimeException("An error occurred while moving config files: ", e);
-                            }
-                        });
-                    } else {
-                        throw new IllegalStateException(overridesConfigDir + " doesn't exist");
-                    }
-
-                } catch (Exception e) {
-                    throw new RuntimeException("An error occurred while moving config files: ", e);
-                }
-            }
-        }
-        getProject().delete(packDir);
+        ConfigCopySupport.copyStagedToDestinations(
+                getProjectDirPath().get().getAsFile().toPath(),
+                getStagedDir().get().getAsFile().toPath(),
+                getConfigDestinations().get(),
+                getCleanDestinationVaultConfigs().get(),
+                getCopyDefaultConfigs().get(),
+                getOnlyVaultConfigs().get()
+        );
     }
-
 }

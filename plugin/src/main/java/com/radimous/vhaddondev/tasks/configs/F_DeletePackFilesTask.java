@@ -1,42 +1,48 @@
 package com.radimous.vhaddondev.tasks.configs;
 
-import com.radimous.vhaddondev.VhAddonDevPlugin;
+import com.radimous.vhaddondev.util.PathSafety;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
-import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.file.Path;
 
-@DisableCachingByDefault(because = "Deletes files")
-public class F_DeletePackFilesTask extends DefaultTask {
+/**
+ * Cleans temporary staging files under {@code build/vh-addon-dev/} after configs are copied
+ * (while preserving persistent cached pack zips in the Gradle user home cache).
+ */
+@DisableCachingByDefault(because = "Deletes temporary staging files")
+public abstract class F_DeletePackFilesTask extends DefaultTask {
+    /**
+     * Temporary working directory under {@code build/vh-addon-dev/}.
+     *
+     * @return working directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getWorkDir();
+
+    /**
+     * Creates the task and wires its dependency on {@code moveConfigs}.
+     */
     public F_DeletePackFilesTask() {
-        this.setDescription("Deletes the zipped and unzipped pack files from the build directory.");
+        this.setDescription("Deletes temporary staged pack files from the build directory.");
         this.dependsOn("moveConfigs");
     }
 
+    /**
+     * Recursively deletes the temporary staging working directory under {@code build/}.
+     */
     @TaskAction
     public void perform() {
-        Path zipPath = getProject().getBuildDir().toPath().resolve("vh-pack.zip");
-        Path outputDir = getProject().getBuildDir().toPath().resolve("vh-pack-unzipped");
+        Path workDir = getWorkDir().get().getAsFile().toPath();
         try {
-            if (Files.exists(zipPath)) {
-                Files.delete(zipPath);
-            }
-            if (Files.exists(outputDir)) {
-                Files.walk(outputDir)
-                        .sorted(java.util.Comparator.reverseOrder())
-                        .forEach(path -> {
-                            try {
-                                Files.delete(path);
-                            } catch (Exception e) {
-                                VhAddonDevPlugin.LOGGER.error("An error occurred while deleting pack files: {}", e.getMessage());
-                            }
-                        });
-            }
-        } catch (Exception e) {
-            VhAddonDevPlugin.LOGGER.error("An error occurred while deleting pack files: {}", e.getMessage());
+            PathSafety.deleteRecursively(workDir);
+        } catch (IOException e) {
+            throw new GradleException("Failed deleting temporary pack staging directory " + workDir + ": " + e.getMessage(), e);
         }
     }
-
 }

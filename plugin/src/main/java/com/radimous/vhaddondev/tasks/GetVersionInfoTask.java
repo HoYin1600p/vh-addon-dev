@@ -1,89 +1,69 @@
 package com.radimous.vhaddondev.tasks;
 
-import com.radimous.vhaddondev.VhAddonDevExtension;
 import com.radimous.vhaddondev.VhAddonDevPlugin;
+import com.radimous.vhaddondev.util.MetadataClient;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
-import org.json.JSONObject;
 
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
 
+/**
+ * Queries the configured VH metadata provider and prints the resolved version, pack zip URL,
+ * and Vault Hunters CurseForge jar file ID.
+ */
+@DisableCachingByDefault(because = "Gets version info from the remote metadata API, which can change at any time.")
+public abstract class GetVersionInfoTask extends DefaultTask {
+    /**
+     * Configured Vault Hunters version or alias ({@code latest-remastered}, {@code latest-regular}, or concrete version).
+     *
+     * @return VH version property
+     */
+    @Input
+    public abstract Property<String> getVhVersion();
 
-@DisableCachingByDefault(because = "Gets version info from the API, which can change at any time.")
-public class GetVersionInfoTask extends DefaultTask {
+    /**
+     * Metadata provider base URL.
+     *
+     * @return metadata provider URL property
+     */
+    @Input
+    public abstract Property<String> getMetadataProvider();
+
+    /**
+     * Whether plain HTTP URLs are permitted.
+     *
+     * @return allow insecure HTTP property
+     */
+    @Input
+    public abstract Property<Boolean> getAllowInsecureHttp();
+
+    /**
+     * Creates the task in the {@code vh-addon-dev} task group.
+     */
     public GetVersionInfoTask() {
         this.setGroup("vh-addon-dev");
         this.setDescription("Gets version info for the specified VH version and prints it to the console.");
     }
 
+    /**
+     * Fetches and prints version metadata without mutating the project extension at execution time.
+     */
     @TaskAction
     public void perform() {
-        // perform get request to https://api.vhaddon.dev/versions.json, parse the response as json and print the available versions to the console
-
-        String vhVersion = getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get();
-        String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
-        JSONObject versionInfo = getInfo(vhVersion, metadataProvider);
-        String zipUrl = versionInfo.getString("vault_pack_url");
-        getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().set(zipUrl);
-        VhAddonDevPlugin.LOGGER.lifecycle("Version info for version {}:", vhVersion);
-        VhAddonDevPlugin.LOGGER.lifecycle("Zip URL: {}", zipUrl);
-        VhAddonDevPlugin.LOGGER.lifecycle("VH version: {}", versionInfo.getString("vault_hunters_version"));
-
-    }
-
-    public static JSONObject getInfo(String vhVersion, String metadataProvider) {
+        String vhVersion = getVhVersion().get();
+        String metadataProvider = getMetadataProvider().get();
+        boolean allowInsecureHttp = getAllowInsecureHttp().get();
         try {
-            if ("latest".equals(vhVersion) || "latest-remastered".equals(vhVersion) || "latest-regular".equals(vhVersion)) {
-                vhVersion = getSpecialVersion(metadataProvider, vhVersion);
-            }
-
-            URL url = new URL(metadataProvider + "versions/" + vhVersion + ".json");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                String inputLine;
-                StringBuilder response = new StringBuilder();
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-                in.close();
-                // parse the response as json and print the available versions to the console
-                return new org.json.JSONObject(response.toString());
-            } else {
-                throw new RuntimeException("Failed to get version info for version " + vhVersion + ". Response code: " + responseCode);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("An error occurred while getting version info for version " + vhVersion, e);
+            MetadataClient.VersionInfo info = MetadataClient.fetchVersionInfo(vhVersion, metadataProvider, allowInsecureHttp);
+            VhAddonDevPlugin.LOGGER.lifecycle("Version info for '{}' (resolved: {}):", vhVersion, info.resolvedVersion());
+            VhAddonDevPlugin.LOGGER.lifecycle("  Zip URL: {}", info.vaultPackUrl());
+            VhAddonDevPlugin.LOGGER.lifecycle("  VH jar version/fileId: {}", info.vaultHuntersVersion());
+        } catch (IOException e) {
+            throw new GradleException("Failed to fetch version info for '" + vhVersion + "': " + e.getMessage(), e);
         }
     }
-
-    public static String getSpecialVersion(String metadataProvider, String versionType) {
-        try {
-            URL url = new URL(metadataProvider + "info.json");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                String inputLine;
-                StringBuilder response = new StringBuilder();
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-                in.close();
-                // parse the response as json and print the available versions to the console
-                JSONObject jsonResponse = new JSONObject(response.toString());
-                return jsonResponse.getString(versionType);
-            } else {
-                throw new RuntimeException("Failed to get latest version. Response code: " + responseCode);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("An error occurred while getting latest version: {}", e);
-        }
-    }
-
 }

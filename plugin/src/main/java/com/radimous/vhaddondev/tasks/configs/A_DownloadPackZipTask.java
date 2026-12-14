@@ -1,50 +1,180 @@
 package com.radimous.vhaddondev.tasks.configs;
 
-import com.radimous.vhaddondev.VhAddonDevExtension;
 import com.radimous.vhaddondev.VhAddonDevPlugin;
-import com.radimous.vhaddondev.tasks.GetVersionInfoTask;
+import com.radimous.vhaddondev.util.HttpUtil;
+import com.radimous.vhaddondev.util.MetadataClient;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-@DisableCachingByDefault(because = "Download task")
-public class A_DownloadPackZipTask extends DefaultTask {
+/**
+ * Resolves and downloads the Vault Hunters modpack zip (with optional persistent caching
+ * under {@code <gradleUserHome>/caches/vh-addon-dev/}), or writes a pointer to a configured
+ * {@code localConfigSource} without making any network requests.
+ */
+@DisableCachingByDefault(because = "Resolves remote or local pack source")
+public abstract class A_DownloadPackZipTask extends DefaultTask {
+    /**
+     * Target VH version or alias.
+     *
+     * @return VH version property
+     */
+    @Input
+    public abstract Property<String> getVhVersion();
+
+    /**
+     * Optional explicit zip download URL.
+     *
+     * @return custom zip URL property
+     */
+    @Input
+    @Optional
+    public abstract Property<String> getZipUrl();
+
+    /**
+     * Optional local directory or zip path overriding remote download.
+     *
+     * @return local config source property
+     */
+    @Input
+    @Optional
+    public abstract Property<String> getLocalConfigSource();
+
+    /**
+     * Metadata provider base URL.
+     *
+     * @return metadata provider URL property
+     */
+    @Input
+    public abstract Property<String> getMetadataProvider();
+
+    /**
+     * Whether downloaded zips should be cached across builds.
+     *
+     * @return cache downloads flag property
+     */
+    @Input
+    public abstract Property<Boolean> getCacheDownloads();
+
+    /**
+     * Whether plain HTTP URLs are permitted.
+     *
+     * @return allow insecure HTTP property
+     */
+    @Input
+    public abstract Property<Boolean> getAllowInsecureHttp();
+
+    /**
+     * Persistent cache directory under Gradle user home.
+     *
+     * @return cache directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getCacheDir();
+
+    /**
+     * Working directory under {@code build/vh-addon-dev} for non-cached downloads.
+     *
+     * @return work directory property
+     */
+    @Internal
+    public abstract DirectoryProperty getWorkDir();
+
+    /**
+     * Output descriptor file recording the resolved local zip or directory path for {@code unzipPack}.
+     *
+     * @return source descriptor output file property
+     */
+    @OutputFile
+    public abstract RegularFileProperty getResolvedSourceFile();
+
+    /**
+     * Creates the task.
+     */
     public A_DownloadPackZipTask() {
-        this.setDescription("Downloads the VH pack zip file.");
+        this.setDescription("Downloads (or locates locally / in cache) the VH pack source.");
     }
 
+    /**
+     * Resolves the pack source and writes its local path to {@link #getResolvedSourceFile()}.
+     */
     @TaskAction
     public void perform() {
-        String zipUrl = getProject().getExtensions().getByType(VhAddonDevExtension.class).getZipUrl().getOrNull();
-        if (zipUrl == null) {
-            // get it from GetVersionInfoTask, which should have been run before this task
-            String metadataProvider = getProject().getExtensions().getByType(VhAddonDevExtension.class).getMetadataProvider().get();
-            zipUrl = GetVersionInfoTask.getInfo(getProject().getExtensions().getByType(VhAddonDevExtension.class).getVhVersion().get(), metadataProvider).getString("vault_pack_url");
-        }
+        Path descriptorFile = getResolvedSourceFile().get().getAsFile().toPath();
         try {
-            VhAddonDevPlugin.LOGGER.lifecycle("Downloading " + zipUrl);
-            URL url = new URL(zipUrl);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                // save the response to a file called vh-pack.zip in the build directory
-                InputStream in = conn.getInputStream();
-                Path outputPath = getProject().getBuildDir().toPath().resolve("vh-pack.zip");
-                Files.copy(in, outputPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                in.close();
-            } else {
-                throw new RuntimeException("Failed to download pack zip. Response code: " + responseCode);
+            Files.createDirectories(descriptorFile.getParent());
+        } catch (IOException e) {
+            throw new GradleException("Could not create staging metadata directory: " + e.getMessage(), e);
+        }
+
+        String localSource = getLocalConfigSource().getOrNull();
+        if (localSource != null && !localSource.isBlank()) {
+            Path localPath = Path.of(localSource).toAbsolutePath().normalize();
+            if (!Files.exists(localPath)) {
+                throw new GradleException("Configured vhaddon.localConfigSource does not exist: " + localPath);
             }
-        } catch (Exception e) {
-            throw new RuntimeException("An error occurred while downloading the pack zip", e);
+            VhAddonDevPlugin.LOGGER.lifecycle("Using local Vault config source: {}", localPath);
+            writeDescriptor(descriptorFile, localPath);
+            return;
+        }
+
+        boolean allowInsecureHttp = getAllowInsecureHttp().get();
+        String url = getZipUrl().getOrNull();
+        if (url == null || url.isBlank()) {
+            try {
+                MetadataClient.VersionInfo info = MetadataClient.fetchVersionInfo(
+                        getVhVersion().get(),
+                        getMetadataProvider().get(),
+                        allowInsecureHttp);
+                url = info.vaultPackUrl();
+                VhAddonDevPlugin.LOGGER.lifecycle("Resolved VH '{}' -> {} (jar fileId: {})",
+                        getVhVersion().get(), info.resolvedVersion(), info.vaultHuntersVersion());
+            } catch (IOException e) {
+                throw new GradleException("Failed resolving VH version '" + getVhVersion().get() + "': " + e.getMessage(), e);
+            }
+        }
+
+        boolean cacheDownloads = getCacheDownloads().get();
+        Path targetZip;
+        if (cacheDownloads) {
+            String key = HttpUtil.sha256Hex(url);
+            targetZip = getCacheDir().get().getAsFile().toPath().resolve("pack-" + key + ".zip");
+            if (Files.isRegularFile(targetZip)) {
+                VhAddonDevPlugin.LOGGER.lifecycle("Using cached VH pack zip: {}", targetZip);
+                writeDescriptor(descriptorFile, targetZip);
+                return;
+            }
+        } else {
+            targetZip = getWorkDir().get().getAsFile().toPath().resolve("vh-pack.zip");
+        }
+
+        try {
+            VhAddonDevPlugin.LOGGER.lifecycle("Downloading {}", url);
+            HttpUtil.downloadFile(url, targetZip, allowInsecureHttp);
+            writeDescriptor(descriptorFile, targetZip);
+        } catch (IOException e) {
+            throw new GradleException("Failed downloading pack zip from " + url + ": " + e.getMessage(), e);
         }
     }
 
+    private static void writeDescriptor(Path descriptorFile, Path resolvedSource) {
+        try {
+            Files.writeString(descriptorFile, resolvedSource.toAbsolutePath().normalize().toString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new GradleException("Failed writing resolved source descriptor: " + e.getMessage(), e);
+        }
+    }
 }
